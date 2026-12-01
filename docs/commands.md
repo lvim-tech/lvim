@@ -38,6 +38,7 @@ command with none takes an argument instead (a path, a name) or takes nothing at
 | **:LvimFiles** | The file manager — the tree panel, or the editable directory buffer (`edit`). |
 | **:LvimForge** | Pull requests, issues, reviews and notifications from the forge. |
 | **:LvimGit** | The git client. Also drives jj on a colocated repository. |
+| **:LvimHex** | Open a file as bytes, or turn this one into the hex editor and back. |
 | **:LvimIcons** | The icon picker. |
 | **:LvimImage** | Render an image file in the editor. |
 | **:LvimImageInline** | Inline image rendering for the current buffer. |
@@ -103,6 +104,7 @@ Completion knows all of these: type the command, press `Tab`. The dock modes `fl
 - **:LvimFiles** — `panel` `focus` `close` `edit` `toggle`
 - **:LvimForge** — `topics` `issues` `pulls` `topic` `create` `comment` `review` `checkout` `merge` `pull` `notifications` `browse` `yank` `add` `remove` `repos` `note` `mark` `dispatch` `auth`
 - **:LvimGit** — `status` `diffview` `diff` `log` `history` `blame` `stash` `refs` `oplog` `conflict` `submodule` `worktree` `bisect` `subtree` `patch` `sparse` `wip` `dispatch` `commit` `push` `pull` `fetch` `rebase` `merge` …
+- **:LvimHex** — `start` `stop` `toggle` `open`
 - **:LvimImage** — `<path>`
 - **:LvimImageInline** — `toggle` `on` `off`
 - **:LvimIndent** — `enable` `disable` `toggle` `refresh`

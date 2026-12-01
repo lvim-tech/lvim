@@ -413,6 +413,14 @@ modules["lvim-tech/lvim-ansi"] = {
     config = editor_config.lvim_ansi.config,
 }
 
+-- lvim-hex: a hex editor — `:LvimHex [file]` opens a file as bytes (read by pieces, edits in a piece
+-- table, saved through a temp file); `:LvimHex start|stop|toggle` turns the current file into it and back.
+-- Lazy on its command; it needs nothing but Neovim.
+modules["lvim-tech/lvim-hex"] = {
+    cmd = "LvimHex",
+    opts = {},
+}
+
 -- lvim-calendar: month/quarter/year/agenda calendar with pluggable day sources.
 modules["lvim-tech/lvim-calendar"] = {
     cmd = "LvimCalendar",

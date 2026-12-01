@@ -81,6 +81,7 @@ The verbs — what you do to a buffer.
 | [lvim-color-picker](https://github.com/lvim-tech/lvim-color-picker) | A slider picker, a converter and an inline highlighter. | `:LvimColorPicker`, its keys |
 | [lvim-render](https://github.com/lvim-tech/lvim-render) | In-buffer rendering of markdown, typst, org and latex. | a matching filetype |
 | [lvim-ansi](https://github.com/lvim-tech/lvim-ansi) | Terminal colour in a buffer — painted from a `.spans` sidecar or from the escapes themselves, with the text left plain. | startup |
+| [lvim-hex](https://github.com/lvim-tech/lvim-hex) | A hex editor: any file as bytes, edited in place with undo, search, replace, a value inspector and a bar of the mode, position and selection. | `:LvimHex` |
 | [lvim-linguistics](https://github.com/lvim-tech/lvim-linguistics) | Per-mode keyboard layout and spelling. | `VeryLazy` |
 | [lvim-calendar](https://github.com/lvim-tech/lvim-calendar) | Calendar and agenda with pluggable day sources. | `:LvimCalendar` |
 | [lvim-snippets](https://github.com/lvim-tech/lvim-snippets) | The snippet engine and its collections. | startup |
