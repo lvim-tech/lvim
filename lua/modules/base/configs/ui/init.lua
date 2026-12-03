@@ -4,7 +4,7 @@
 -- integrations (lvim-shell), the terminal manager (lvim-term), and the indent guides
 -- (lvim-indent). The editor chrome
 -- (statusline / winbar / tabline / statuscolumn), cmdline/messages and the dashboard
--- are configured through the lvim-nvim forwarder (see configs.dependencies) with
+-- are configured in configs.dependencies with
 -- their DEFINITIONS in the sibling chrome/ and dashboard.lua modules.
 
 ---@module "modules.base.configs.ui"

@@ -10,8 +10,8 @@ return {
     -- lvim-cmp: the lvim-tech completion engine. Ranks through the shared lvim-fuzzy
     -- native matcher; LSP / buffer / path sources built-in, the lvim-ui menu, ghost
     -- text + docs float. Its LSP capabilities fragment is merged in the languages/lsp
-    -- get_capabilities(). Snippets come from lvim-snippets (configured through the
-    -- lvim-nvim forwarder), which registers its source via register_source.
+    -- get_capabilities(). Snippets come from lvim-snippets, which registers its source
+    -- via register_source.
     -- -------------------------------------------------------------------------
     lvim_cmp = {
         config = function()

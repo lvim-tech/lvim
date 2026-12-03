@@ -20,20 +20,12 @@ local modules = {}
 local dependencies_config = require("modules.base.configs.dependencies")
 
 modules["lvim-tech/lvim-colorscheme"] = {
-    dependencies = {
-        "lvim-tech/lvim-utils",
-        -- Its theme picker AND its settings panel render through lvim-ui, so this is a load-order
-        -- fact, not a preference. Declared here rather than packadd-ed from inside the plugin — a
-        -- plugin reaching for the package manager assumes how it was installed, and overrides the
-        -- lazy rules the reader set.
-        "lvim-tech/lvim-ui",
-    },
     priority = 100,
     opts = dependencies_config.lvim_colorscheme.opts,
 }
 
 -- lvim-utils is the BASE (utils / colors / highlight / cursor / store + the central highlight
--- factory). No config here — the whole lvim-tech set is configured through lvim-nvim below.
+-- factory). Loaded first: everything else builds on it.
 modules["lvim-tech/lvim-utils"] = {
     opts = dependencies_config.lvim_utils.opts,
     priority = 100,
@@ -41,7 +33,7 @@ modules["lvim-tech/lvim-utils"] = {
 
 -- lvim-fuzzy: the fuzzy search engine (lvim-fuzzy-core; lvim-picker + lvim-cmp rank through it). The
 -- compiled native library (native/build/, gitignored) lives only in the dev checkout, so the dir entry
--- keeps it loadable; no config (the defaults work; options would go through lvim-nvim below).
+-- keeps it loadable; no config (the defaults work).
 modules["lvim-tech/lvim-fuzzy"] = {
     -- The native library is a post-install BUILD (cargo; the first build fetches lvim-fuzzy-core
     -- from GitHub). The FFI loader probes `native/build/liblvimfuzzy.so`; without it lvim-fuzzy
@@ -55,87 +47,38 @@ modules["lvim-tech/lvim-fuzzy"] = {
     end,
 }
 
--- lvim-nvim: the umbrella. Its config forwards each option table to the right plugin via
--- require("lvim-nvim").setup({ ["lvim-<plugin>"] = {…} }) in a dependency-safe order. The split base
--- modules it configures are declared right below (each from its dev checkout), so they are always on the
--- runtimepath before the forwarder runs. Every plugin also works standalone.
-modules["lvim-tech/lvim-nvim"] = {
-    -- WHAT IT CONFIGURES, IT DEPENDS ON. The forwarder calls each of these plugins' `setup()`, so
-    -- they must be on the runtimepath before its config runs — being declared as separate modules
-    -- below does not order them, only a dependency does. Stated here because this is where the
-    -- forwarded option table is built: the umbrella cannot know which plugins a host will hand it.
-    dependencies = {
-        "lvim-tech/lvim-utils",
-        "lvim-tech/lvim-common",
-        "lvim-tech/lvim-hud",
-        "lvim-tech/lvim-msgarea",
-        "lvim-tech/lvim-picker",
-        "lvim-tech/lvim-image",
-        "lvim-tech/lvim-snippets",
-    },
-    config = dependencies_config.lvim_nvim.config,
-}
+-- lvim-nvim: the umbrella. Declared for its distribution manifest (lua/lvim-nvim/pack.lua), which makes the package
+-- manager install the whole set; every plugin is configured by its own entry here.
+modules["lvim-tech/lvim-nvim"] = {}
 
--- The split BASE MODULES of the lvim-tech set — configured centrally through the lvim-nvim
--- forwarder above (see modules.base.configs.dependencies lvim_nvim.config); declared here so
--- each one is explicitly present from its dev checkout.
+-- No `dependencies` anywhere below for what a plugin needs: each one states it in its own pack.lua (`requires`), and
+-- lvim-pack installs and loads those first.
 modules["lvim-tech/lvim-common"] = {
-    opts = dependencies_config.lvim_common.opts,
-    dependencies = {
-        "lvim-tech/lvim-utils",
-    },
+    config = dependencies_config.lvim_common.config,
 }
 modules["lvim-tech/lvim-ui"] = {
     opts = dependencies_config.lvim_ui.opts,
-    dependencies = {
-        "lvim-tech/lvim-utils",
-    },
 }
 modules["lvim-tech/lvim-picker"] = {
     opts = dependencies_config.lvim_picker.opts,
-    dependencies = {
-        "lvim-tech/lvim-fuzzy",
-        "lvim-tech/lvim-ui",
-        "lvim-tech/lvim-utils",
-    },
 }
 modules["lvim-tech/lvim-hud"] = {
-    opts = dependencies_config.lvim_hud.opts,
-    dependencies = {
-        "lvim-tech/lvim-ui",
-        "lvim-tech/lvim-utils",
-    },
+    config = dependencies_config.lvim_hud.config,
 }
 modules["lvim-tech/lvim-msgarea"] = {
     opts = dependencies_config.lvim_msgarea.opts,
-    dependencies = {
-        "lvim-tech/lvim-hud",
-        "lvim-tech/lvim-picker",
-        "lvim-tech/lvim-ui",
-        "lvim-tech/lvim-utils",
-    },
 }
 modules["lvim-tech/lvim-image"] = {
     opts = dependencies_config.lvim_image.opts,
-    dependencies = {
-        "lvim-tech/lvim-ui",
-        "lvim-tech/lvim-utils",
-    },
 }
 modules["lvim-tech/lvim-dashboard"] = {
     opts = dependencies_config.lvim_dashboard.opts,
-    dependencies = {
-        "lvim-tech/lvim-utils",
-    },
 }
 
 -- lvim-icons: the icon provider of the lvim-tech set. Loaded eagerly (priority) so the icon
 -- resolver + LvimIcon* highlight groups are ready before the dashboard / hud chrome render at
 -- startup. opts → require("lvim-icons").setup.
 modules["lvim-tech/lvim-icons"] = {
-    dependencies = {
-        "lvim-tech/lvim-utils",
-    },
     priority = 100,
     opts = dependencies_config.lvim_icons.opts,
 }
@@ -151,9 +94,6 @@ local version_control_config = require("modules.base.configs.version_control")
 -- lvim-winmove (the swap target), so in practice it is loaded at startup along with winmove/winnav.
 modules["lvim-tech/lvim-winpick"] = {
     cmd = "LvimWinPick",
-    dependencies = {
-        "lvim-tech/lvim-utils",
-    },
     config = ui_config.lvim_winpick.config,
 }
 
@@ -163,10 +103,6 @@ modules["lvim-tech/lvim-winpick"] = {
 -- :LvimWinPick has run — without the dependency, swap silently fell back to "the first other window".
 modules["lvim-tech/lvim-winmove"] = {
     cmd = "LvimWinMove",
-    dependencies = {
-        "lvim-tech/lvim-winpick",
-        "lvim-tech/lvim-utils",
-    },
     config = ui_config.lvim_winmove.config,
 }
 
@@ -179,10 +115,6 @@ modules["lvim-tech/lvim-keys-helper"] = {
 -- lvim-files: the file manager — a persistent tree side panel + an editable-buffer
 -- directory view over one fs model.
 modules["lvim-tech/lvim-files"] = {
-    dependencies = {
-        "lvim-tech/lvim-ui",
-        "lvim-tech/lvim-utils",
-    },
     config = ui_config.lvim_files.config,
 }
 
@@ -192,11 +124,6 @@ modules["lvim-tech/lvim-files"] = {
 -- See docs/plugins.md, "Helper programs".
 modules["lvim-tech/lvim-commander"] = {
     cmd = { "LvimCommander", "LvimCommanderInstall", "LvimCommanderWhy" },
-    dependencies = {
-        "lvim-tech/lvim-picker",
-        "lvim-tech/lvim-ui",
-        "lvim-tech/lvim-utils",
-    },
 }
 
 -- lvim-shell: full-screen terminal integrations for TUI apps (Neomutt + the ~55 preset addons of
@@ -215,39 +142,24 @@ modules["lvim-tech/lvim-shell"] = {
 -- lvim-term: persistent, named, toggleable terminals with a tab bar.
 modules["lvim-tech/lvim-term"] = {
     cmd = "LvimTerm",
-    dependencies = {
-        "lvim-tech/lvim-ui",
-        "lvim-tech/lvim-utils",
-    },
     config = ui_config.lvim_term.config,
 }
 
 -- lvim-indent: indent guides through blank lines + the enclosing-scope guide. Eager: it
 -- installs one decoration provider, so there is nothing to lazy-load onto.
 modules["lvim-tech/lvim-indent"] = {
-    dependencies = {
-        "lvim-tech/lvim-utils",
-    },
     config = ui_config.lvim_indent.config,
 }
 
 -- lvim-context: the sticky context header — the enclosing scopes that have scrolled off the
 -- top stay pinned above the window. Reads treesitter through lvim-ts.
 modules["lvim-tech/lvim-context"] = {
-    dependencies = {
-        "lvim-tech/lvim-ts",
-        "lvim-tech/lvim-utils",
-    },
     config = ui_config.lvim_context.config,
 }
 
 -- lvim-winnav: directional window navigation + resizing, handing off to tmux at the edge of
 -- the Neovim layout. Owns <C-h/j/k/l> and <C-Arrows> (they were native wincmd maps before).
 modules["lvim-tech/lvim-winnav"] = {
-    dependencies = {
-        "lvim-tech/lvim-winmove",
-        "lvim-tech/lvim-utils",
-    },
     opts = ui_config.lvim_winnav.opts,
 }
 
@@ -258,30 +170,18 @@ modules["lvim-tech/lvim-winnav"] = {
 local editor_config = require("modules.base.configs.editor")
 
 modules["lvim-tech/lvim-space"] = {
-    dependencies = {
-        "lvim-tech/lvim-utils",
-    },
     opts = editor_config.lvim_space.opts,
 }
 
 -- lvim-control-center: the settings panel. Its eager setup() restores every persisted
 -- setting at startup in ONE bulk query (see the appearance bridge notes in the config).
 modules["lvim-tech/lvim-control-center"] = {
-    dependencies = {
-        "lvim-tech/lvim-utils",
-    },
     opts = editor_config.lvim_control_center.opts,
 }
 
 modules["lvim-tech/lvim-linguistics"] = {
     -- VeryLazy: per-mode keyboard layout + spell switching; nothing to switch until the UI is up.
     event = "VeryLazy",
-    dependencies = {
-        "lvim-tech/lvim-utils",
-        -- Its settings panel is built straight on lvim-ui (two layer tabs). It does NOT go through
-        -- control-center: that host stores one value per name, and these settings are per-directory.
-        "lvim-tech/lvim-ui",
-    },
     opts = editor_config.lvim_linguistics.opts,
 }
 
@@ -291,10 +191,6 @@ modules["lvim-tech/lvim-vault"] = {
     -- Lazy on its command: every vault key in the manifest is a `:LvimVault …`, so the
     -- loader's command stub brings it in on the first keystroke that needs it.
     cmd = "LvimVault",
-    dependencies = {
-        "lvim-tech/lvim-ui",
-        "lvim-tech/lvim-utils",
-    },
     config = editor_config.lvim_vault.config,
 }
 
@@ -304,10 +200,6 @@ modules["lvim-tech/lvim-undo"] = {
     -- VeryLazy, not a command: its automatic checkpoints hook format / lsp-rename / build, so it
     -- has to be listening before those happen — but nothing needs it during startup itself.
     event = "VeryLazy",
-    dependencies = {
-        "lvim-tech/lvim-utils",
-        "lvim-tech/lvim-ui",
-    },
     config = editor_config.lvim_undo.config,
 }
 
@@ -321,10 +213,6 @@ modules["lvim-tech/lvim-qf-loc"] = {
 -- lvim-replace: project-wide find & replace (ripgrep) with selective per-result marking.
 modules["lvim-tech/lvim-replace"] = {
     cmd = "LvimReplace",
-    dependencies = {
-        "lvim-tech/lvim-utils",
-        "lvim-tech/lvim-ui",
-    },
     config = editor_config.lvim_replace.config,
 }
 
@@ -332,9 +220,6 @@ modules["lvim-tech/lvim-replace"] = {
 modules["lvim-tech/lvim-cycle"] = {
     -- VeryLazy: its <C-a>/<C-x> operators are armed ~50 ms after the UI, long before a keystroke.
     event = "VeryLazy",
-    dependencies = {
-        "lvim-tech/lvim-utils",
-    },
     config = editor_config.lvim_cycle.config,
 }
 
@@ -362,10 +247,6 @@ modules["lvim-tech/lvim-buf-history"] = {
 
 -- lvim-color-picker: slider picker + converter + inline highlighter.
 modules["lvim-tech/lvim-color-picker"] = {
-    dependencies = {
-        "lvim-tech/lvim-ui",
-        "lvim-tech/lvim-utils",
-    },
     cmd = editor_config.lvim_color_picker.cmd,
     keys = editor_config.lvim_color_picker.keys,
     config = editor_config.lvim_color_picker.config,
@@ -383,9 +264,6 @@ modules["lvim-tech/lvim-jump"] = {
 -- 'hlsearch'. Loaded eagerly on purpose — it owns no mappings and no command to lazy-load on; it
 -- waits on v:hlsearch from a decoration provider, so it must already be listening at the first `/`.
 modules["lvim-tech/lvim-search"] = {
-    dependencies = {
-        "lvim-tech/lvim-utils",
-    },
     config = editor_config.lvim_search.config,
 }
 
@@ -394,10 +272,6 @@ modules["lvim-tech/lvim-search"] = {
 -- first such buffer rather than at startup.
 modules["lvim-tech/lvim-render"] = {
     ft = { "markdown", "typst", "org", "tex", "latex", "plaintex" },
-    dependencies = {
-        "lvim-tech/lvim-ts",
-        "lvim-tech/lvim-utils",
-    },
     opts = editor_config.lvim_render.opts,
 }
 
@@ -407,9 +281,6 @@ modules["lvim-tech/lvim-render"] = {
 -- `nvim <dump> -c "lua require('lvim-ansi').attach(0, ...)"` from lvim-zcopy, and a lazy plugin is
 -- not on the runtimepath yet, so that require would fail with nothing to trigger it first.
 modules["lvim-tech/lvim-ansi"] = {
-    dependencies = {
-        "lvim-tech/lvim-utils",
-    },
     config = editor_config.lvim_ansi.config,
 }
 
@@ -425,10 +296,6 @@ modules["lvim-tech/lvim-hex"] = {
 modules["lvim-tech/lvim-calendar"] = {
     cmd = "LvimCalendar",
     -- Launcher keys (<Leader>oc / <Leader>oC) live in the manifest and lazy-load via the cmd above.
-    dependencies = {
-        "lvim-tech/lvim-ui",
-        "lvim-tech/lvim-utils",
-    },
     opts = editor_config.lvim_calendar.opts,
 }
 
@@ -437,9 +304,6 @@ modules["lvim-tech/lvim-calendar"] = {
 modules["lvim-tech/lvim-table"] = {
     cmd = "LvimTable",
     -- Launcher key (<Leader>ct) lives in the manifest and lazy-loads via the cmd above.
-    dependencies = {
-        "lvim-tech/lvim-utils",
-    },
     config = editor_config.lvim_table.config,
 }
 
@@ -449,10 +313,6 @@ modules["lvim-tech/lvim-tasks"] = {
     -- On demand: the task list is opened, never needed at startup. lvim-build / lvim-test declare
     -- it as a dependency, so their triggers pull it in when they need it.
     cmd = "LvimTasks",
-    dependencies = {
-        "lvim-tech/lvim-ui",
-        "lvim-tech/lvim-utils",
-    },
     config = editor_config.lvim_tasks.config,
 }
 
@@ -460,9 +320,6 @@ modules["lvim-tech/lvim-tasks"] = {
 -- frecency-ordered chooser; every action runs through lvim-tasks.
 modules["lvim-tech/lvim-build"] = {
     cmd = "LvimBuild",
-    dependencies = {
-        "lvim-tech/lvim-tasks",
-    },
     config = editor_config.lvim_build.config,
 }
 
@@ -471,12 +328,6 @@ modules["lvim-tech/lvim-build"] = {
 modules["lvim-tech/lvim-test"] = {
     cmd = "LvimTest",
     ft = { "go", "dart" },
-    dependencies = {
-        "lvim-tech/lvim-tasks",
-        "lvim-tech/lvim-ui",
-        "lvim-tech/lvim-utils",
-        "lvim-tech/lvim-ts",
-    },
     config = editor_config.lvim_test.config,
 }
 
@@ -484,10 +335,6 @@ modules["lvim-tech/lvim-test"] = {
 -- dry-run review panel; targets in .lvim/remote.lua.
 modules["lvim-tech/lvim-remote"] = {
     cmd = "LvimRemote",
-    dependencies = {
-        "lvim-tech/lvim-ui",
-        "lvim-tech/lvim-utils",
-    },
     config = editor_config.lvim_remote.config,
 }
 
@@ -497,10 +344,6 @@ modules["lvim-tech/lvim-remote"] = {
 modules["lvim-tech/lvim-rest"] = {
     cmd = "LvimRest",
     ft = { "http", "rest" }, -- also load on a loose .http/.rest file, so its buffer keys bind without :LvimRest
-    dependencies = {
-        "lvim-tech/lvim-ui",
-        "lvim-tech/lvim-utils",
-    },
     config = editor_config.lvim_rest.config,
 }
 
@@ -509,10 +352,6 @@ modules["lvim-tech/lvim-rest"] = {
 -- assets are vendored, so no CDN request is ever made.
 modules["lvim-tech/lvim-preview"] = {
     cmd = "LvimPreview",
-    dependencies = {
-        "lvim-tech/lvim-ui",
-        "lvim-tech/lvim-utils",
-    },
     config = editor_config.lvim_preview.config,
 }
 
@@ -525,10 +364,6 @@ modules["lvim-tech/lvim-preview"] = {
 -- startup, then each component (status/diffview/log/blame/refs/oplog/rebase/stash/…) bootstraps lazily on its
 -- opener. Keymaps under <Leader>g*.
 modules["lvim-tech/lvim-git"] = {
-    dependencies = {
-        "lvim-tech/lvim-ui",
-        "lvim-tech/lvim-utils",
-    },
     config = version_control_config.lvim_git.config,
 }
 
@@ -539,10 +374,6 @@ modules["lvim-tech/lvim-git"] = {
 -- Keymaps under <Leader>gf / gF / gN (dispatch / topics / notifications).
 modules["lvim-tech/lvim-forge"] = {
     cmd = "LvimForge",
-    dependencies = {
-        "kkharji/sqlite.lua",
-        "lvim-tech/lvim-git",
-    },
     config = version_control_config.lvim_forge.config,
 }
 
@@ -553,10 +384,6 @@ modules["lvim-tech/lvim-forge"] = {
 local languages_config = require("modules.base.configs.languages")
 
 modules["lvim-tech/lvim-lsp"] = {
-    dependencies = {
-        "lvim-tech/lvim-ls",
-        "lvim-tech/lvim-utils",
-    },
     opts = languages_config.lvim_lsp.opts,
 }
 
@@ -736,11 +563,6 @@ modules["lvim-tech/lvim-lang"] = {
         "markdown.mdx",
         "mdx",
     },
-    dependencies = {
-        "lvim-tech/lvim-lsp",
-        "lvim-tech/lvim-ui",
-        "lvim-tech/lvim-utils",
-    },
     config = languages_config.lvim_lang.config,
 }
 
@@ -761,28 +583,18 @@ modules["lvim-tech/lvim-pkg"] = {
 -- lvim-ts: buffer-side treesitter runtime over the built-in vim.treesitter; parsers +
 -- queries are compiled/installed by lvim-pkg's self-contained parser backend.
 modules["lvim-tech/lvim-ts"] = {
-    dependencies = {
-        "lvim-tech/lvim-pkg",
-    },
     config = languages_config.lvim_ts.config,
 }
 
 -- lvim-installer: the install UI — unified on-open prompt (LSP tools + treesitter
 -- parsers, sourced from lvim-pkg) and the package panel.
 modules["lvim-tech/lvim-installer"] = {
-    dependencies = {
-        "lvim-tech/lvim-pkg",
-        "lvim-tech/lvim-utils",
-    },
     config = languages_config.lvim_installer.config,
 }
 
 modules["lvim-tech/lvim-dependencies"] = {
     -- VeryLazy: keeps its manifest-file autocmds armed without paying for them at startup.
     event = "VeryLazy",
-    dependencies = {
-        "lvim-tech/lvim-utils",
-    },
     opts = languages_config.lvim_dependencies.opts,
 }
 
@@ -805,9 +617,6 @@ modules["lvim-tech/lvim-dap"] = {
 modules["lvim-tech/lvim-dap-view"] = {
     -- VeryLazy, with the engine it renders for.
     event = "VeryLazy",
-    dependencies = {
-        "lvim-tech/lvim-dap",
-    },
     config = languages_config.lvim_dap_view.config,
 }
 
@@ -815,10 +624,6 @@ modules["lvim-tech/lvim-dap-view"] = {
 -- encrypted daemon backend (build once with `sh native/build.sh`).
 modules["lvim-tech/lvim-db"] = {
     cmd = "LvimDb",
-    dependencies = {
-        "lvim-tech/lvim-ui",
-        "lvim-tech/lvim-utils",
-    },
     config = languages_config.lvim_db.config,
     -- The DB client's daemon is a post-install Rust build; the loader
     -- (lua/lvim-db/daemon.lua) probes native/build/lvim-db-daemon. Declaring the
@@ -844,10 +649,6 @@ modules["lvim-tech/lvim-keyring"] = {
     -- VeryLazy: consumers (the DB client, git credentials) `require` it directly, so it must be on
     -- the runtimepath by the time anything asks — but nothing asks during startup.
     event = "VeryLazy",
-    dependencies = {
-        "lvim-tech/lvim-ui",
-        "lvim-tech/lvim-utils",
-    },
     config = languages_config.lvim_keyring.config,
     -- The wallet's secrets daemon is a post-install Rust build; the loader
     -- (lua/lvim-keyring/daemon.lua) probes native/build/lvim-keyring-daemon and
@@ -867,9 +668,6 @@ modules["lvim-tech/lvim-breadcrumbs"] = {
     -- when it can build one. The winbar segment that consumes it is pcall-guarded for the window
     -- before the first attach.
     event = "LspAttach",
-    dependencies = {
-        "lvim-tech/lvim-utils",
-    },
     config = languages_config.lvim_breadcrumbs.config,
 }
 
@@ -883,32 +681,20 @@ local completion_config = require("modules.base.configs.completion")
 -- (lvim-ui menu, LSP/buffer/path/snippet sources, ghost text + docs float). Its LSP
 -- capabilities are merged in languages/lsp get_capabilities().
 modules["lvim-tech/lvim-cmp"] = {
-    dependencies = {
-        "lvim-tech/lvim-fuzzy",
-        "lvim-tech/lvim-ui",
-        "lvim-tech/lvim-utils",
-    },
     config = completion_config.lvim_cmp.config,
 }
 
 -- lvim-snippets: the snippet collection engine (VS Code / SnipMate formats) + its own session
 -- engine (tabstops, mirrors, choices, transforms, postfix rules) +
--- the :LvimSnippets picker. Its setup() (forwarded through lvim-nvim above) registers
+-- the :LvimSnippets picker. Its setup() registers
 -- the "snippets" completion source via lvim-cmp's public register_source.
 modules["lvim-tech/lvim-snippets"] = {
     opts = dependencies_config.lvim_snippets.opts,
-    -- No `cmd` trigger: it is a DEPENDENCY of lvim-nvim (the forwarder configures it), so it is
-    -- loaded with the umbrella and a command trigger could never defer anything.
-    dependencies = {
-        "lvim-tech/lvim-utils",
-    },
+    -- No `cmd` trigger: it registers its completion source at startup.
 }
 
 -- lvim-pairs: autopairs + surround + autotag in one plugin over one shared pair table.
 modules["lvim-tech/lvim-pairs"] = {
-    dependencies = {
-        "lvim-tech/lvim-utils",
-    },
     config = completion_config.lvim_pairs.config,
 }
 
@@ -919,13 +705,6 @@ modules["lvim-tech/lvim-pairs"] = {
 -- so neovim-remote is no longer a dependency.
 modules["lvim-tech/lvim-tex"] = {
     ft = { "tex", "plaintex", "bib" },
-    dependencies = {
-        "lvim-tech/lvim-utils",
-        "lvim-tech/lvim-ui",
-        -- The default viewer (its pdf.js page) and the engine the maths abbreviations register into.
-        "lvim-tech/lvim-preview",
-        "lvim-tech/lvim-snippets",
-    },
     config = languages_config.lvim_tex.config,
 }
 

@@ -121,17 +121,21 @@ end
 ---@field root     string     "size" | "backdrop" — only a tag now (both live under dock.geometry)
 ---@field path     string[]   nested location under `config.dock.geometry`
 ---@field label    string     display label
----@field type     "select"|"bool"
+---@field type     "select"|"bool"|"int"
 ---@field options? string[]   choices (select only)
 ---@field disabled? fun(): boolean  render the row dimmed + struck through, evaluated LIVE
 
---- The current value of `spec`: a BOOLEAN for `bool` specs, else the fraction as an OPTION STRING.
+--- The current value of `spec`: a BOOLEAN for `bool` specs, a NUMBER for `int`, else the fraction as an OPTION
+--- STRING.
 ---@param spec GeometrySpec
 ---@return any
 local function spec_get(spec)
     local v = read_path(geom_tbl(), spec.path)
     if spec.type == "bool" then
         return v == true
+    end
+    if spec.type == "int" then
+        return tonumber(v) or 0
     end
     return encode(v, spec.options)
 end
@@ -146,6 +150,8 @@ local function spec_set(spec, value, is_load, ctx)
     local resolved
     if spec.type == "bool" then
         resolved = value == true or value == "true" or value == 1
+    elseif spec.type == "int" then
+        resolved = math.max(0, math.floor(tonumber(value) or 0))
     else
         resolved = decode(value)
     end
@@ -236,6 +242,19 @@ local function size_specs(layout)
             label = cap .. " height",
             type = "select",
             options = SIZE_OPTIONS,
+        },
+        {
+            name = "ui_size_" .. layout .. "_height_min",
+            root = "size",
+            path = { layout, "height_min" },
+            -- the rows a list-with-preview surface (a finder, lvim-space) keeps for a short list while its preview
+            -- can fill them; typed, 0 = no minimum
+            label = cap .. " minimum height (rows)",
+            type = "int",
+            -- a fixed height has no minimum to keep
+            disabled = function()
+                return (require("lvim-utils.config").dock.geometry[layout] or {}).height_auto == false
+            end,
         },
     }
     -- A docked surface can show its preview as a FLOAT above the dock (the picker's `dynamic` preview

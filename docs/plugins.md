@@ -115,61 +115,76 @@ Everything that knows what a language, a project or a service is.
 
 ## Dependencies
 
-What each plugin declares as a hard dependency — the loader installs and loads these first.
+What each plugin takes from other plugins as a hard dependency. Every plugin states it itself, in its
+`lua/<module>/pack.lua` (`requires`); the loader reads that, installs those and loads them first. The
+configuration repeats none of it, so this table is only the overview. What a plugin merely uses when it is
+there (`optional` in the same file) is not listed.
 
 | Plugin | Depends on |
 |---|---|
 | [lvim-ansi](https://github.com/lvim-tech/lvim-ansi) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-breadcrumbs](https://github.com/lvim-tech/lvim-breadcrumbs) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
-| [lvim-build](https://github.com/lvim-tech/lvim-build) | [lvim-tasks](https://github.com/lvim-tech/lvim-tasks) |
+| [lvim-buf-history](https://github.com/lvim-tech/lvim-buf-history) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-build](https://github.com/lvim-tech/lvim-build) | [lvim-tasks](https://github.com/lvim-tech/lvim-tasks), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-calendar](https://github.com/lvim-tech/lvim-calendar) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-cmp](https://github.com/lvim-tech/lvim-cmp) | [lvim-fuzzy](https://github.com/lvim-tech/lvim-fuzzy), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-color-picker](https://github.com/lvim-tech/lvim-color-picker) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
-| [lvim-colorscheme](https://github.com/lvim-tech/lvim-colorscheme) | [lvim-utils](https://github.com/lvim-tech/lvim-utils), [lvim-control-center](https://github.com/lvim-tech/lvim-control-center) |
+| [lvim-colorscheme](https://github.com/lvim-tech/lvim-colorscheme) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-commander](https://github.com/lvim-tech/lvim-commander) | [lvim-picker](https://github.com/lvim-tech/lvim-picker), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
-| [lvim-common](https://github.com/lvim-tech/lvim-common) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
-| [lvim-context](https://github.com/lvim-tech/lvim-context) | [lvim-ts](https://github.com/lvim-tech/lvim-ts), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
-| [lvim-control-center](https://github.com/lvim-tech/lvim-control-center) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-comment](https://github.com/lvim-tech/lvim-comment) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-common](https://github.com/lvim-tech/lvim-common) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-context](https://github.com/lvim-tech/lvim-context) | [lvim-ts](https://github.com/lvim-tech/lvim-ts), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-control-center](https://github.com/lvim-tech/lvim-control-center) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils), [sqlite.lua](https://github.com/kkharji/sqlite.lua) |
 | [lvim-cycle](https://github.com/lvim-tech/lvim-cycle) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
-| [lvim-dap-view](https://github.com/lvim-tech/lvim-dap-view) | [lvim-dap](https://github.com/lvim-tech/lvim-dap) |
+| [lvim-dap](https://github.com/lvim-tech/lvim-dap) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-dap-view](https://github.com/lvim-tech/lvim-dap-view) | [lvim-dap](https://github.com/lvim-tech/lvim-dap), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-dashboard](https://github.com/lvim-tech/lvim-dashboard) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
-| [lvim-db](https://github.com/lvim-tech/lvim-db) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
-| [lvim-dependencies](https://github.com/lvim-tech/lvim-dependencies) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
-| [lvim-files](https://github.com/lvim-tech/lvim-files) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
-| [lvim-forge](https://github.com/lvim-tech/lvim-forge) | [sqlite.lua](https://github.com/kkharji/sqlite.lua), [lvim-git](https://github.com/lvim-tech/lvim-git) |
-| [lvim-git](https://github.com/lvim-tech/lvim-git) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-db](https://github.com/lvim-tech/lvim-db) | [lvim-cmp](https://github.com/lvim-tech/lvim-cmp), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-dependencies](https://github.com/lvim-tech/lvim-dependencies) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-files](https://github.com/lvim-tech/lvim-files) | [lvim-common](https://github.com/lvim-tech/lvim-common), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-forge](https://github.com/lvim-tech/lvim-forge) | [lvim-git](https://github.com/lvim-tech/lvim-git), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils), [sqlite.lua](https://github.com/kkharji/sqlite.lua) |
+| [lvim-fuzzy](https://github.com/lvim-tech/lvim-fuzzy) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-git](https://github.com/lvim-tech/lvim-git) | [lvim-keyring](https://github.com/lvim-tech/lvim-keyring), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-hex](https://github.com/lvim-tech/lvim-hex) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-hud](https://github.com/lvim-tech/lvim-hud) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-icons](https://github.com/lvim-tech/lvim-icons) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-image](https://github.com/lvim-tech/lvim-image) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-indent](https://github.com/lvim-tech/lvim-indent) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
-| [lvim-installer](https://github.com/lvim-tech/lvim-installer) | [lvim-pkg](https://github.com/lvim-tech/lvim-pkg), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-installer](https://github.com/lvim-tech/lvim-installer) | [lvim-pkg](https://github.com/lvim-tech/lvim-pkg), [lvim-ts](https://github.com/lvim-tech/lvim-ts), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-jump](https://github.com/lvim-tech/lvim-jump) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-keyring](https://github.com/lvim-tech/lvim-keyring) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-keys-helper](https://github.com/lvim-tech/lvim-keys-helper) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-lang](https://github.com/lvim-tech/lvim-lang) | [lvim-lsp](https://github.com/lvim-tech/lvim-lsp), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
-| [lvim-linguistics](https://github.com/lvim-tech/lvim-linguistics) | [lvim-utils](https://github.com/lvim-tech/lvim-utils), [lvim-control-center](https://github.com/lvim-tech/lvim-control-center) |
-| [lvim-lsp](https://github.com/lvim-tech/lvim-lsp) | [lvim-ls](https://github.com/lvim-tech/lvim-ls), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-linguistics](https://github.com/lvim-tech/lvim-linguistics) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-ls](https://github.com/lvim-tech/lvim-ls) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-lsp](https://github.com/lvim-tech/lvim-lsp) | [lvim-ls](https://github.com/lvim-tech/lvim-ls), [lvim-picker](https://github.com/lvim-tech/lvim-picker), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-move](https://github.com/lvim-tech/lvim-move) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-msgarea](https://github.com/lvim-tech/lvim-msgarea) | [lvim-hud](https://github.com/lvim-tech/lvim-hud), [lvim-picker](https://github.com/lvim-tech/lvim-picker), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
-| [lvim-nvim](https://github.com/lvim-tech/lvim-nvim) | [lvim-utils](https://github.com/lvim-tech/lvim-utils), [lvim-common](https://github.com/lvim-tech/lvim-common), [lvim-hud](https://github.com/lvim-tech/lvim-hud), [lvim-msgarea](https://github.com/lvim-tech/lvim-msgarea), [lvim-picker](https://github.com/lvim-tech/lvim-picker), [lvim-image](https://github.com/lvim-tech/lvim-image), [lvim-snippets](https://github.com/lvim-tech/lvim-snippets) |
 | [lvim-pairs](https://github.com/lvim-tech/lvim-pairs) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-picker](https://github.com/lvim-tech/lvim-picker) | [lvim-fuzzy](https://github.com/lvim-tech/lvim-fuzzy), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-pkg](https://github.com/lvim-tech/lvim-pkg) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-preview](https://github.com/lvim-tech/lvim-preview) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-qf-loc](https://github.com/lvim-tech/lvim-qf-loc) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-remote](https://github.com/lvim-tech/lvim-remote) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
-| [lvim-render](https://github.com/lvim-tech/lvim-render) | [lvim-ts](https://github.com/lvim-tech/lvim-ts), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
-| [lvim-replace](https://github.com/lvim-tech/lvim-replace) | [lvim-utils](https://github.com/lvim-tech/lvim-utils), [lvim-ui](https://github.com/lvim-tech/lvim-ui) |
+| [lvim-render](https://github.com/lvim-tech/lvim-render) | [lvim-ts](https://github.com/lvim-tech/lvim-ts), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-replace](https://github.com/lvim-tech/lvim-replace) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-rest](https://github.com/lvim-tech/lvim-rest) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-search](https://github.com/lvim-tech/lvim-search) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-shell](https://github.com/lvim-tech/lvim-shell) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-snippets](https://github.com/lvim-tech/lvim-snippets) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
-| [lvim-space](https://github.com/lvim-tech/lvim-space) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-space](https://github.com/lvim-tech/lvim-space) | [lvim-picker](https://github.com/lvim-tech/lvim-picker), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils), [sqlite.lua](https://github.com/kkharji/sqlite.lua) |
 | [lvim-table](https://github.com/lvim-tech/lvim-table) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-tasks](https://github.com/lvim-tech/lvim-tasks) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-term](https://github.com/lvim-tech/lvim-term) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
-| [lvim-test](https://github.com/lvim-tech/lvim-test) | [lvim-tasks](https://github.com/lvim-tech/lvim-tasks), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils), [lvim-ts](https://github.com/lvim-tech/lvim-ts) |
-| [lvim-tex](https://github.com/lvim-tech/lvim-tex) | [lvim-utils](https://github.com/lvim-tech/lvim-utils), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-preview](https://github.com/lvim-tech/lvim-preview), [lvim-snippets](https://github.com/lvim-tech/lvim-snippets) |
-| [lvim-ts](https://github.com/lvim-tech/lvim-ts) | [lvim-pkg](https://github.com/lvim-tech/lvim-pkg) |
+| [lvim-test](https://github.com/lvim-tech/lvim-test) | [lvim-tasks](https://github.com/lvim-tech/lvim-tasks), [lvim-ts](https://github.com/lvim-tech/lvim-ts), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-tex](https://github.com/lvim-tech/lvim-tex) | [lvim-preview](https://github.com/lvim-tech/lvim-preview), [lvim-snippets](https://github.com/lvim-tech/lvim-snippets), [lvim-ts](https://github.com/lvim-tech/lvim-ts), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-ts](https://github.com/lvim-tech/lvim-ts) | [lvim-pkg](https://github.com/lvim-tech/lvim-pkg), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-ui](https://github.com/lvim-tech/lvim-ui) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
-| [lvim-undo](https://github.com/lvim-tech/lvim-undo) | [lvim-utils](https://github.com/lvim-tech/lvim-utils), [lvim-ui](https://github.com/lvim-tech/lvim-ui) |
-| [lvim-vault](https://github.com/lvim-tech/lvim-vault) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
-| [lvim-winmove](https://github.com/lvim-tech/lvim-winmove) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
-| [lvim-winnav](https://github.com/lvim-tech/lvim-winnav) | [lvim-winmove](https://github.com/lvim-tech/lvim-winmove), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-undo](https://github.com/lvim-tech/lvim-undo) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-utils](https://github.com/lvim-tech/lvim-utils) | [lvim-colorscheme](https://github.com/lvim-tech/lvim-colorscheme), [lvim-icons](https://github.com/lvim-tech/lvim-icons), [lvim-msgarea](https://github.com/lvim-tech/lvim-msgarea), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [sqlite.lua](https://github.com/kkharji/sqlite.lua) |
+| [lvim-vault](https://github.com/lvim-tech/lvim-vault) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils), [sqlite.lua](https://github.com/kkharji/sqlite.lua) |
+| [lvim-winmove](https://github.com/lvim-tech/lvim-winmove) | [lvim-utils](https://github.com/lvim-tech/lvim-utils), [lvim-winpick](https://github.com/lvim-tech/lvim-winpick) |
+| [lvim-winnav](https://github.com/lvim-tech/lvim-winnav) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils), [lvim-winmove](https://github.com/lvim-tech/lvim-winmove) |
 | [lvim-winpick](https://github.com/lvim-tech/lvim-winpick) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 
 ## Helper programs

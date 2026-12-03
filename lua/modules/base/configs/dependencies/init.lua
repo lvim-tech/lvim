@@ -1,6 +1,5 @@
 -- Plugin configuration for core dependency plugins of the pure lvim-tech set.
--- Covers: lvim-colorscheme (theme setup), lvim-icons (file icons), and the
--- lvim-nvim umbrella forwarder that configures the split base modules
+-- Covers: lvim-colorscheme (theme setup), lvim-icons (file icons) and the split base modules
 -- (lvim-utils / common / hud / msgarea / picker / snippets / image / dashboard).
 
 ---@module "modules.base.configs.dependencies"
@@ -62,37 +61,6 @@ return {
         end,
     },
 
-    lvim_nvim = {
-        config = function()
-            require("lvim-common").gx.map_default()
-            -- Window navigation + resizing (<C-h/j/k/l> and <C-Arrows>) now belong to LVIM-WINNAV — see
-            -- configs/ui/init.lua. Same keys; it adds the tmux handoff at an edge, and `at_edge.down = "dock"`
-            -- replaces the hand-written <C-j> wrapper that descended into the message zone.
-            vim.api.nvim_create_user_command("Quit", function()
-                require("lvim-common").quit.open()
-            end, {})
-            vim.api.nvim_create_user_command("Messages", function()
-                require("lvim-hud").notify.history()
-            end, { desc = "Browse captured notifications / messages" })
-            -- Configure the whole lvim-tech set from one place through the umbrella. Each `["lvim-<plugin>"]`
-            -- key is forwarded to that plugin's own setup() in a dependency-safe order (see lvim-nvim). The
-            -- unified `:LvimPicker <finder> [area|float|bottom]` command is registered by lvim-picker; the
-            -- finder functions stay public for keymaps: require("lvim-picker").files(...).
-            -- The set is no longer configured THROUGH the umbrella: every plugin's options live in its own
-            -- spec entry (`opts = dependencies_config.lvim_<name>.opts`), like the other fifty. The order the
-            -- forwarder guaranteed — lvim-hud before lvim-msgarea — is the dependency graph's job and it
-            -- already states it, so the ORDER list was a second copy of that knowledge. What remains here is
-            -- host WIRING that belongs to no single plugin.
-
-            -- Finder keys (files/grep/buffers/oldfiles/marks) live in the central keymap
-            -- manifest: keys/base/global.lua → <Leader>s* (Search / Navigate).
-
-            -- `vim.ui.select` is handed to lvim-ui by its own bridge — see the `lvim-ui` entry
-            -- below (`bridge = { ui_select = true }`). It used to be re-implemented here, in a
-            -- distribution config, although every consumer of the toolkit wants the same thing.
-        end,
-    },
-
     -- -------------------------------------------------------------------------
     -- lvim-icons: the icon provider for the whole UI (filetype / extension / kind →
     -- themed glyph). Font mode + palette colours by default; set color_mode = "brand"
@@ -115,68 +83,79 @@ return {
         },
     },
     lvim_common = {
-        opts = {
-            gx = {},
-            -- Drop 'colorcolumn' on windows narrower than the column while 'wrap' is on (it would
-            -- otherwise render as a stray cell on a wrapped continuation row). Reads the global value
-            -- control-center keeps in sync. Same exclusions as the control-center colorcolumn option.
-            colorcolumn = { enabled = true, exclude_ft = { "lvim-files" } },
-        },
+        config = function()
+            require("lvim-common").setup({
+                gx = {},
+                -- Drop 'colorcolumn' on windows narrower than the column while 'wrap' is on (it would
+                -- otherwise render as a stray cell on a wrapped continuation row). Reads the global value
+                -- control-center keeps in sync. Same exclusions as the control-center colorcolumn option.
+                colorcolumn = { enabled = true, exclude_ft = { "lvim-files" } },
+            })
+            require("lvim-common").gx.map_default()
+            vim.api.nvim_create_user_command("Quit", function()
+                require("lvim-common").quit.open()
+            end, {})
+        end,
     },
     lvim_hud = {
-        opts = {
-            notify = {
-                -- print() is captured via msg_show (lua_print) + ext_kinds routing, so do not also wrap
-                -- print (that would double-handle it).
-                override_print = false,
-                -- :Messages + live messages both render IN the msgarea zone (one styled panel; the
-                -- coloured filter bar shows only when focused). Descend with <C-w>j, <C-w>k / q to leave.
-                history = { statusline = false },
-                ext_kinds = {
-                    [""] = "zone",
-                    ["echomsg"] = "zone",
-                    ["echoerr"] = "zone",
-                    ["lua_print"] = "zone",
-                    ["return_prompt"] = "toast",
+        config = function()
+            require("lvim-hud").setup({
+                notify = {
+                    -- print() is captured via msg_show (lua_print) + ext_kinds routing, so do not also wrap
+                    -- print (that would double-handle it).
+                    override_print = false,
+                    -- :Messages + live messages both render IN the msgarea zone (one styled panel; the
+                    -- coloured filter bar shows only when focused). Descend with <C-w>j, <C-w>k / q to leave.
+                    history = { statusline = false },
+                    ext_kinds = {
+                        [""] = "zone",
+                        ["echomsg"] = "zone",
+                        ["echoerr"] = "zone",
+                        ["lua_print"] = "zone",
+                        ["return_prompt"] = "toast",
+                    },
                 },
-            },
-            -- Self-rendered command-line (own float) with per-mode icon badges.
-            -- statusline = false: keep the mode badge IN the float, publish nothing to the statusline.
-            cmdline = { enable = true, statusline = false },
-            -- vim.ui.input dispatcher; default to the command-line, per-call via opts.ui or
-            -- require("lvim-hud.input").route_next("popup"|"cmdline").
-            input = { enable = true, default = "cmdline" },
-            -- Editor chrome: native statusline / winbar / tabline / statuscolumn. The statusline is the
-            -- GLOBAL line (laststatus=3) so it has no per-buffer exclude; winbar / tabline / statuscolumn
-            -- keep their own lvim-hud default blacklists (dashboard / panels / terminals / qf / ...).
-            -- Each `segments` is a LAZY function (resolved at render, after the plugin loads); the
-            -- DEFINITIONS live in our config (modules.base.configs.ui.chrome.*) — edit those to restyle.
-            -- No `enabled = true` per chrome part: that is the plugin's default. Only the
-            -- `segments` DEFINITIONS are ours (modules.base.configs.ui.chrome.*) — each is a LAZY
-            -- function resolved at render, after the plugin loads. Edit those to restyle.
-            chrome = {
-                statusline = {
-                    segments = function()
-                        return require("modules.base.configs.ui.chrome.statusline")
-                    end,
+                -- Self-rendered command-line (own float) with per-mode icon badges.
+                -- statusline = false: keep the mode badge IN the float, publish nothing to the statusline.
+                cmdline = { enable = true, statusline = false },
+                -- vim.ui.input dispatcher; default to the command-line, per-call via opts.ui or
+                -- require("lvim-hud.input").route_next("popup"|"cmdline").
+                input = { enable = true, default = "cmdline" },
+                -- Editor chrome: native statusline / winbar / tabline / statuscolumn. The statusline is the
+                -- GLOBAL line (laststatus=3) so it has no per-buffer exclude; winbar / tabline / statuscolumn
+                -- keep their own lvim-hud default blacklists (dashboard / panels / terminals / qf / ...).
+                -- Each `segments` is a LAZY function (resolved at render, after the plugin loads); the
+                -- DEFINITIONS live in our config (modules.base.configs.ui.chrome.*) — edit those to restyle.
+                -- No `enabled = true` per chrome part: that is the plugin's default. Only the
+                -- `segments` DEFINITIONS are ours (modules.base.configs.ui.chrome.*) — each is a LAZY
+                -- function resolved at render, after the plugin loads. Edit those to restyle.
+                chrome = {
+                    statusline = {
+                        segments = function()
+                            return require("modules.base.configs.ui.chrome.statusline")
+                        end,
+                    },
+                    winbar = {
+                        segments = function()
+                            return require("modules.base.configs.ui.chrome.winbar")
+                        end,
+                    },
+                    tabline = {
+                        segments = function()
+                            return require("modules.base.configs.ui.chrome.tabline")
+                        end,
+                    },
+                    statuscolumn = {
+                        segments = function()
+                            return require("modules.base.configs.ui.chrome.statuscolumn")
+                        end,
+                    },
                 },
-                winbar = {
-                    segments = function()
-                        return require("modules.base.configs.ui.chrome.winbar")
-                    end,
-                },
-                tabline = {
-                    segments = function()
-                        return require("modules.base.configs.ui.chrome.tabline")
-                    end,
-                },
-                statuscolumn = {
-                    segments = function()
-                        return require("modules.base.configs.ui.chrome.statuscolumn")
-                    end,
-                },
-            },
-        },
+            })
+            vim.api.nvim_create_user_command("Messages", function()
+                require("lvim-hud").notify.history()
+            end, { desc = "Browse captured notifications / messages" })
+        end,
     },
     lvim_ui = {
         opts = {
