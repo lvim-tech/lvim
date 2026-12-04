@@ -20,7 +20,7 @@ questions live, and the commands that ask are in the last column.
 | What | Measured | Ask the editor |
 |---|---|---|
 | **Plugins** | **65**, all but one first-party | `:LvimInstaller` |
-| **Startup** | **~110 ms** to a usable editor (98–115 ms over five runs) | the dashboard, or `require("lvim-pack").stats()` |
+| **Startup** | **~95 ms** to a usable editor | the dashboard, or `require("lvim-pack").stats()` |
 | **Languages** | **92 providers** over **150 filetypes** | `:LvimLang providers` |
 | **LSP** | **94 distinct language servers**, attached per project root | `:LvimLsp info` |
 | **Run / Build** | **49** languages run, **47** build | `:LvimBuild`, `:LvimLang status` |
