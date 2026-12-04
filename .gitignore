@@ -1,2 +1,5 @@
 # Spell files
 spell/
+
+# Help tags, written at startup
+/doc/tags
