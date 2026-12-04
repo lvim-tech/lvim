@@ -104,6 +104,18 @@ else
     end
     vim.opt.rtp:prepend(pack_dir)
 
+    -- `:help lvim` — the config's own help in <config>/doc. Neovim builds tags for installed packages,
+    -- never for the config directory itself, and doc/tags is not committed: write them when they are
+    -- missing or older than the help file.
+    local doc = global.lvim_path .. "/doc"
+    vim.schedule(function()
+        local text = vim.uv.fs_stat(doc .. "/lvim.txt")
+        local tags = vim.uv.fs_stat(doc .. "/tags")
+        if text and (not tags or tags.mtime.sec < text.mtime.sec) then
+            pcall(vim.cmd.helptags, vim.fn.fnameescape(doc))
+        end
+    end)
+
     require("lvim-pack").setup({
         -- The spec source: this distribution's base layer with the user layer merged over it.
         -- A function, so it is built when the loader asks rather than when it is configured.

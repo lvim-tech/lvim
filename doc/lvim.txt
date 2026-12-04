@@ -1,0 +1,2903 @@
+*lvim.txt*  LVIM: the Neovim configuration built on lvim-tech
+
+Version 12.0.0
+
+==============================================================================
+CONTENTS                                  *lvim-config* *lvim-config-contents*
+
+  1. Overview ......................................... |lvim-config-overview|
+  2. Commands ......................................... |lvim-config-commands|
+  3. Keymaps .............................................. |lvim-config-keys|
+  4. Plugins ........................................... |lvim-config-plugins|
+  5. Languages ....................................... |lvim-config-languages|
+
+Every plugin has its own help as well: >vim
+    :help lvim-nvim
+    :help lvim-preview
+<
+==============================================================================
+1. OVERVIEW                                             *lvim-config-overview*
+
+A modular Neovim configuration written in Lua, built entirely on a first-party
+plugin ecosystem — `lvim-tech/*`. LSP and language tooling, debugging,
+building and testing, git, database and REST clients, the whole UI: one set,
+one style, one place to configure it.
+
+Current version — 12.0.0
+
+------------------------------------------------------------------------------
+AT A GLANCE                                 *lvim-config-overview-at-a-glance*
+
+Measured on this machine, on the revisions the active snapshot pins — the
+editor answers the same questions live, and the commands that ask are in the
+last column.
+
+  Plugins
+      Measured: 65, all but one first-party
+      Ask the editor: `:LvimInstaller`
+  Startup
+      Measured: ~110 ms to a usable editor (98–115 ms over five runs)
+      Ask the editor: the dashboard, or `require("lvim-pack").stats()`
+  Languages
+      Measured: 92 providers over 150 filetypes
+      Ask the editor: `:LvimLang providers`
+  LSP
+      Measured: 94 distinct language servers, attached per project root
+      Ask the editor: `:LvimLsp info`
+  Run / Build
+      Measured: 49 languages run, 47 build
+      Ask the editor: `:LvimBuild`, `:LvimLang status`
+  Test
+      Measured: 44 languages, with treesitter discovery
+      Ask the editor: `:LvimTest`
+  Debug
+      Measured: 17 languages with a real adapter — nothing stubbed to pad the
+      number
+      Ask the editor: `:LvimDap adapters`
+  Commands
+      Measured: 61 `:Lvim*` commands
+      Ask the editor: `:LvimPicker commands`
+
+Nothing on that list is installed up front: a language server, parser,
+formatter, linter or debug adapter is fetched the first time you open a file
+that needs it, and you are asked before it is.
+
+------------------------------------------------------------------------------
+PHILOSOPHY                                   *lvim-config-overview-philosophy*
+
+One ecosystem, not a collection. Every plugin is written for this set: they
+share a palette, a highlight factory, a storage layer, a UI toolkit and a
+cursor manager. A theme change repaints all of them; a panel opened by one
+behaves like a panel opened by another. The single third-party entry left is a
+runtime library (`sqlite.lua`), not a plugin.
+
+No external plugin manager. `lvim-pack` drives Neovim's own `vim.pack` —
+dependencies, version pins, eager order, lazy triggers, build hooks. One
+clone, no bootstrap script to trust.
+
+Nothing loads that is not needed. Plugins that must be listening at the first
+keystroke load at startup by priority; the rest wait on a filetype, a command,
+a key or an event. Where a plugin waits on a command, its keymap calls that
+command — so it arrives exactly when you first ask for it.
+
+One place per question. Keymaps live in one manifest, not scattered across
+plugin configs. A language declares everything about itself in one provider. A
+setting has one live home (`config.lua` inside the plugin), which `setup()`
+merges into — so what you read is what is running.
+
+Canonical UI only. Every popup, picker, prompt and panel goes through
+`lvim-ui` / `lvim-hud`. There is no hand-rolled float in the configuration and
+no `vim.ui.select` left to look out of place.
+
+Your layer is separate. `configs/user/`, `modules/user/` and `keys/user/` sit
+beside the base ones and are merged over them. Core files are never edited, so
+an update never collides with your changes.
+
+------------------------------------------------------------------------------
+REQUIREMENTS                               *lvim-config-overview-requirements*
+
+Verified against what the set actually spawns — `:checkhealth lvim-pkg`
+reports the same list live.
+
+Required
+
+  neovim >= 0.12 <https://github.com/neovim/neovim>
+      the runtime; `vim.pack` (the loader) arrives in 0.12
+  git <https://github.com/git/git>
+      every plugin operation, and github-sourced tools
+  curl <https://github.com/curl/curl>
+      every catalogue, archive and binary download
+  Nerd Font <https://github.com/ryanoasis/nerd-fonts>
+      the icons the whole UI is drawn with
+
+Needed by the parts that use them
+
+  ripgrep <https://github.com/BurntSushi/ripgrep>
+      the grep finder and the project-wide replace
+  fzf <https://github.com/junegunn/fzf>
+      the fzf finder backend (with `mkfifo`); without it the picker uses its
+      own list
+  `cc`
+      compiles treesitter grammars (`parser.c` → `.so`)
+  `tar`, `unzip`
+      extract downloaded tool archives
+  node <https://github.com/nodejs/node> + `npm`
+      npm-sourced language servers and formatters
+  `python3`
+      pypi-sourced tools (`pip install`)
+  go <https://go.dev>
+      go-sourced tools
+  cargo <https://www.rust-lang.org>
+      cargo-sourced tools, and the native fuzzy matcher's build — without it
+      the matcher falls back to its pure-Lua twin
+
+`tree-sitter` (the CLI) is fetched automatically when a grammar needs
+generating.
+
+For remote projects (see Remote projects)
+
+  Neovim nightly (0.13-dev)
+      `:connect ssh://` — the remote-ssh support the projects are built on
+  `ssh` (OpenSSH 7.6+)
+      the connection, shared by everything through one `ControlMaster`
+  `rsync`, here and on the server
+      mirrors the plugin checkouts and copies built files
+
+------------------------------------------------------------------------------
+INSTALL                                         *lvim-config-overview-install*
+
+>sh
+    git clone https://github.com/lvim-tech/lvim.git ~/.config/nvim
+<
+
+Start Neovim. `lvim-pack` clones what the install itself needs, then
+`lvim-installer` shows a panel that installs the rest and runs the build
+hooks; the editor is usable when it closes. Language tooling is not part of
+that — it arrives per language, on the first file that needs it.
+
+                       *lvim-config-overview-side-by-side-with-another-config*
+Side by side with another config ~
+
+Any other directory works through Neovim's `NVIM_APPNAME`, so LVIM can sit
+next to a config you already use instead of replacing it:
+
+>sh
+    git clone https://github.com/lvim-tech/lvim.git ~/.config/nvim-lvim
+    NVIM_APPNAME=nvim-lvim nvim
+<
+
+The name after `NVIM_APPNAME` is the directory name under `~/.config`, and it
+also selects the data and cache directories (`~/.local/share/nvim-lvim`,
+`~/.cache/nvim-lvim`) — so plugins, snapshots and undo history stay separate
+from the other install. An alias keeps it to one word:
+
+>sh
+    alias lvim='NVIM_APPNAME=nvim-lvim nvim'
+<
+
+------------------------------------------------------------------------------
+ARCHITECTURE                               *lvim-config-overview-architecture*
+
+>
+    ~/.config/nvim/
+    ├── init.lua                ← version guard → require("core")
+    ├── lua/
+    │   ├── core/
+    │   │   ├── init.lua        ← bootstrap: globals, the lvim-pack clone + setup, the snapshot pin
+    │   │   ├── keys.lua        ← the keymap manifest's applier (merge user over base, apply per section)
+    │   │   ├── funcs.lua       ← the helper API: resolves each name from funcs/ on first use, cached
+    │   │   ├── funcs/          ← shared helpers (editor, fs, plugins, system, table, ui)
+    │   │   └── types.lua       ← LuaLS annotations for the config
+    │   ├── configs/            ← the editor itself
+    │   │   ├── base/           ← options.lua (settings + folding), init.lua, ui/icons.lua
+    │   │   └── user/           ← your editor overrides            ← edit here
+    │   ├── keys/               ← the keymap MANIFEST
+    │   │   ├── base/           ← groups, global, lsp, lang, filetype, plugins
+    │   │   └── user/           ← your keymap overrides            ← edit here
+    │   └── modules/            ← the plugins
+    │       ├── base/
+    │       │   ├── init.lua    ← THE PLUGIN SPEC (every plugin, its trigger, its deps)
+    │       │   └── configs/    ← per-plugin wiring, by area: completion, dependencies,
+    │       │                     editor, languages, ui, version_control
+    │       └── user/           ← your plugin additions/overrides  ← edit here
+    ├── docs/                   ← commands, keys, languages, plugins (the long-form reference)
+    ├── snippets/               ← custom/ (yours) + vendor/
+    ├── assets/                 ← the image this README shows (the dashboard's own banner is
+    │                             ASCII art, in lua/modules/base/configs/ui/logo.lua)
+    ├── .configs/               ← templates handed to projects + per-plugin state written at runtime
+    ├── .snapshots/             ← the version pin sets (`active` names the live one)
+    ├── .version                ← this config's own version
+    └── nvim-pack-lock.json     ← vim.pack's own record of what is installed (machine-local)
+<
+
+`stylua.toml`, `.cbfmt.toml`, `.editorconfig` and `.luarc.json` at the root
+are the formatter / linter settings for editing this repository itself.
+
+The load order is the design, not an accident: built-ins off → bootstrap clone
+→ local checkouts on the runtimepath → bundle, resolve, pin → the install UI →
+eager loads by priority → the lazy triggers → `UIEnter` freezes the startup
+stat and fires `VeryLazy`.
+
+------------------------------------------------------------------------------
+CUSTOMIZATION                             *lvim-config-overview-customization*
+
+Everything user-facing is a merge over the base, in three parallel places.
+Core files stay untouched.
+
+The editor ~                                 *lvim-config-overview-the-editor*
+
+>lua
+    -- lua/configs/user/init.lua
+    configs["base_options"] = false     -- disable a base phase
+    configs["base_options"] = { … }     -- rewrite one
+    configs["user_thing"] = { … }       -- add your own
+<
+
+Plugins ~                                       *lvim-config-overview-plugins*
+
+>lua
+    -- lua/modules/user/init.lua
+    modules["lvim-tech/lvim-calendar"] = false   -- disable
+    modules["lvim-tech/lvim-calendar"] = {       -- override the spec
+        -- the fields lvim-pack reads: event / ft / cmd / keys, dependencies,
+        -- priority, opts or config, build …
+    }
+    modules["author/new-plugin"] = {             -- add one
+        config = function()
+            require("new-plugin").setup({})
+        end,
+    }
+<
+
+Keys ~                                             *lvim-config-overview-keys*
+
+>lua
+    -- lua/keys/user/init.lua — merged over the manifest
+    return {
+        global = {
+            normal = {
+                { "<Leader>zz", "<Cmd>LvimGit status<CR>", "Git: status" },
+            },
+        },
+    }
+<
+
+See |lvim-config-keys| for the sections and what each is applied to.
+
+Settings, live ~                          *lvim-config-overview-settings-live*
+
+`:LvimControlCenter` is the same surface as a panel — general editor options,
+appearance, LSP features, commands and projects, persisted across restarts.
+Per-project overrides go in the project root: `.lvim-lsp/config.lua`,
+`.lvim-ls/servers/<name>.lua`, `.lvim/lang/run.lua`, `nvim-dap.lua`.
+
+------------------------------------------------------------------------------
+REMOTE PROJECTS OVER SSH       *lvim-config-overview-remote-projects-over-ssh*
+
+`lvim-space` keeps `ssh://[user@]host[:port]/path` projects next to local
+ones. Opening one hands the UI to a Neovim on the server through Neovim's own
+`:connect ssh://` — the same editor, the same plugins, the files where they
+live.
+
+  - Sign-in — by key, or by password typed once into a shared connection that
+    every later step reuses.
+  - The server's environment — what a remote Neovim needs and the server lacks
+    (a runtime directory, `node` / `python` on `PATH`) is written to its shell
+    rc after you agree, inside a marked block.
+  - Plugins — `lvim-pack` mirrors the local plugin checkouts to the server
+    (rsync, source only, the same paths), uncommitted work included, so both
+    sides run the same code. Unchanged since the last connect, the mirror is
+    skipped. Built artefacts go along when the server can run them (same
+    platform, new enough glibc); `lvim-db`'s daemon is built portable (glibc
+    2.28) for that.
+  - Tools — language servers, linters, formatters and parsers are installed on
+    the server, one at a time and with small thread pools, so shared hosting
+    with process limits keeps up. What the server has no toolchain to build (a
+    parser without a C compiler, a Go or Rust tool without `go` / `cargo`) is
+    built on your machine and copied: parsers at connect, anything else the
+    moment the server asks — you are asked, and it arrives in the running
+    session.
+  - Clipboard — yank goes through OSC 52 to the terminal you sit at; put from
+    your clipboard needs the terminal (and a multiplexer, if any) to allow OSC
+    52 reads.
+  - Quit — returns you to the local editor you connected from instead of
+    closing everything.
+  - Update Nvim — the `u` action on a remote project reconnects with Neovim's
+    "Update Nvim", for that server only. "Connect?" is asked only the first
+    time per server.
+
+------------------------------------------------------------------------------
+VERSIONS AND PINNING               *lvim-config-overview-versions-and-pinning*
+
+`.snapshots/` holds the pin sets and `active` names the live one. That pin is
+the declared intent and outranks `nvim-pack-lock.json` — vim.pack's own,
+machine-local record of what happens to be installed. A fresh machine
+therefore installs what the snapshot says; where the snapshot is silent, the
+lockfile decides; where neither has an answer, the plugin tracks its branch.
+
+Switching `active` governs what a fresh install gets. Moving plugins already
+on disk to another snapshot is the installer's snapshot tab (diff → restore),
+which checks them out explicitly.
+
+------------------------------------------------------------------------------
+LICENSE                                         *lvim-config-overview-license*
+
+BSD 3-Clause. See LICENSE.
+
+==============================================================================
+2. COMMANDS                                             *lvim-config-commands*
+
+Every command the distribution registers, with its subcommands. The list is
+generated from a live session — `:LvimPicker commands` searches the same set
+inside the editor, and `<Leader>sc` opens it.
+
+A command belonging to a lazily-loaded plugin exists as a stub from startup:
+typing it loads the plugin, then runs. There is nothing to require first.
+
+Most commands take a dock mode — `float`, `area`, `bottom` — to say where the
+panel should open. Where it appears in the subcommand list below, that is what
+it means.
+
+------------------------------------------------------------------------------
+THE SET                                         *lvim-config-commands-the-set*
+
+Every command, and what it is for. The subcommands each one takes are listed
+below the table — a command with none takes an argument instead (a path, a
+name) or takes nothing at all.
+
+  :LvimAnsi
+      Paint terminal colour in this buffer — from a `.spans` file, or from the
+      escapes in it.
+  :LvimBufHistory
+      Per-window buffer history — back, forward, the list.
+  :LvimBuild
+      Detected build / run / test / bench / lint actions for this project and
+      file.
+  :LvimCalendar
+      The calendar and agenda, in any of the dock modes.
+  :LvimColorPicker
+      Pick, convert or highlight a colour under the cursor.
+  :LvimColorscheme
+      Switch the theme; `extras` writes the palette out for other programs.
+  :LvimColorschemeConfig
+      The theme's own settings panel (variants, transparency, dimming,
+      italics).
+  :LvimComment
+      Comment a line or a block.
+  :LvimComments
+      `strip` removes every comment from the buffer.
+  :LvimContext
+      The sticky scope header — toggle, refresh, jump to the context line.
+  :LvimControlCenter
+      The settings panel. Any tab name jumps straight to it; a setting name
+      opens on that row.
+  :LvimControlCenterList
+      Print every registered setting and its live value.
+  :LvimDap
+      The debugger — breakpoints, stepping, continue, terminate, the adapter
+      list.
+  :LvimDapView
+      The debugger panels: watches, scopes, stack, breakpoints, exceptions,
+      REPL, console.
+  :LvimDashboard
+      The start screen.
+  :LvimDb
+      The database client — connections, results dock, notes, its own daemon.
+  :LvimDeps
+      Project dependencies across package managers — install, update, metrics.
+  :LvimDock
+      The shared dock: which panel owns the bottom / side region.
+  :LvimEval
+      Run a command and put its output in a window.
+  :LvimFiles
+      The file manager — the tree panel, or the editable directory buffer
+      (`edit`).
+  :LvimForge
+      Pull requests, issues, reviews and notifications from the forge.
+  :LvimGit
+      The git client. Also drives jj on a colocated repository.
+  :LvimHex
+      Open a file as bytes, or turn this one into the hex editor and back.
+  :LvimIcons
+      The icon picker.
+  :LvimImage
+      Render an image file in the editor.
+  :LvimImageInline
+      Inline image rendering for the current buffer.
+  :LvimIndent
+      Indent guides — enable, disable, toggle, refresh.
+  :LvimInstaller
+      The package browser: LSP, DAP, linters, formatters, runtimes, compilers,
+      parsers, plugins, snapshots.
+  :LvimJump
+      Label motions — jump, treesitter select, the enhanced character motions.
+  :LvimKeyring
+      The encrypted secrets wallet — unlock, add, generate, rotate.
+  :LvimKeysHelper
+      The key-hint panel: the cheatsheet, the style and delay, the
+      diagnostics.
+  :LvimLang
+      The language providers — the list, this buffer's status, the toolchain,
+      the log.
+  :LvimLinguistics
+      Per-mode keyboard layout and spelling.
+  :LvimLoc
+      The location list workflow — browse, open, delete, navigate, storage.
+  :LvimLsp
+      Every LSP verb, one command. The `g*` keymaps are thin wrappers over it.
+  :LvimLuaTable
+      `sort` sorts the Lua table under the cursor.
+  :LvimMessages
+      The message history in a panel.
+  :LvimMsgArea
+      The docked message zone.
+  :LvimPicker
+      The finders — files, grep (word / WORD / cword / visual / buffer),
+      buffers, git, help, marks, jumps.
+  :LvimPreview
+      Live browser preview with hot reload; `qr` shows a phone-reachable code.
+  :LvimQf
+      The quickfix workflow — browse, open, delete, navigate, diagnostics into
+      the list.
+  :LvimQuit
+      Quit the editor the distribution's way (sessions and panels closed in
+      order).
+  :LvimRemote
+      Project file transfer over ssh / rsync — upload, download, diff, sync,
+      watch.
+  :LvimRender
+      In-buffer rendering of markdown / typst / org / latex.
+  :LvimReplace
+      Project-wide find and replace, with per-result marking.
+  :LvimRest
+      The REST client — send, replay, environments, history, auth, cookies,
+      gRPC.
+  :LvimSearchExport
+      The last search as a quickfix list — this buffer, every buffer, or
+      `args`.
+  :LvimSearchRefresh
+      Recount the visible search matches.
+  :LvimSearchToggle
+      Turn the match counter on or off.
+  :LvimShell
+      Run a TUI program in a themed float.
+  :LvimSnippets
+      Browse and insert snippets.
+  :LvimSpace
+      Projects, workspaces, tabs and their files.
+  :LvimTable
+      Table mode: realign, row and column operations, formulas, tableize.
+  :LvimTasks
+      The task runner — run, redo, stop, history, the panel.
+  :LvimTerm
+      Named, toggleable terminals.
+  :LvimTest
+      The test runner — nearest, file, suite, failed, marked, watch.
+  :LvimTex
+      The LaTeX pipeline — build, view, TOC, labels, citations, reverse
+      search, errors.
+  :LvimUndo
+      The undo timeline — checkpoints, the project view, purging.
+  :LvimVault
+      Marks, jumps and macros.
+  :LvimWinMove
+      Move or swap the current window.
+  :LvimWinNav
+      Directional window navigation and resizing, multiplexer-aware.
+  :LvimWinPick
+      Label the windows and jump to one.
+
+------------------------------------------------------------------------------
+SUBCOMMANDS                                 *lvim-config-commands-subcommands*
+
+Completion knows all of these: type the command, press `Tab`. The dock modes
+`float`, `area` and `bottom` say where the panel opens.
+
+  - :LvimAnsi — `colorize` `attach` `detach` `status`
+  - :LvimBufHistory — `back` `forward` `list` `clear` `status`
+  - :LvimBuild — `redo` `last` `Build` `Run` `Test` `Bench` `Lint` `float`
+    `area` `bottom`
+  - :LvimCalendar — `month` `quarter` `year` `agenda` `float` `area` `bottom`
+  - :LvimColorPicker — `pick` `convert` `highlight`
+  - :LvimColorscheme — `extras` `reload`
+  - :LvimColorschemeConfig — `search` `export` `import` `reset` `preset`
+    `float` `area` `bottom` `Background` `transparent` `sidebars` `floats`
+    `terminal_colors` `auto_background` `day_brightness` `cache` `Focus`
+    `dim_inactive` `dim_inactive_amount` `dark_active` `dark_active_amount`
+    `Syntax` `comments_italic` `keywords_italic` …
+  - :LvimComment — `line` `block`
+  - :LvimComments — `strip`
+  - :LvimContext — `enable` `disable` `toggle` `refresh` `jump`
+  - :LvimControlCenter — `search` `export` `import` `reset` `preset` `float`
+    `area` `bottom` `general` `sep_display` `number` `relativenumber`
+    `cursorline` `cursorcolumn` `wrap` `list` `colorcolumn` `signcolumn`
+    `scrolloff` `conceallevel` `sep_search` `ignorecase` `smartcase`
+    `hlsearch` …
+  - :LvimDap — `run_last` `step_back` `run_to_cursor` `up` `disconnect`
+    `clear_breakpoints` `down` `toggle_breakpoint` `adapters` `step_into`
+    `step_over` `step_out` `pause` `continue` `run` `breakpoints` `close`
+    `terminate` `log`
+  - :LvimDapView — `exceptions` `sessions` `open` `scopes` `console` `close`
+    `breakpoints` `toggle` `stack` `repl` `watches` `area` `float` `bottom`
+  - :LvimDashboard — `open` `pick`
+  - :LvimDb — `add` `close` `dock` `health` `keyring-migrate` `log` `status`
+    `toggle`
+  - :LvimDeps — `cache` `clear-all-caches` `clear-declared` `clear-installed`
+    `clear-latest` `delete` `features` `help` `hide` `install` `metrics`
+    `show` `show-manager` `show-registry` `state` `toggle` `update`
+    `update-direct`
+  - :LvimDock — `menu` `area` `bottom` `float` `tab`
+  - :LvimFiles — `panel` `focus` `close` `edit` `toggle`
+  - :LvimForge — `topics` `issues` `pulls` `topic` `create` `comment` `review`
+    `checkout` `merge` `pull` `notifications` `browse` `yank` `add` `remove`
+    `repos` `note` `mark` `dispatch` `auth`
+  - :LvimGit — `status` `diffview` `diff` `log` `history` `blame` `stash`
+    `refs` `oplog` `conflict` `submodule` `worktree` `bisect` `subtree`
+    `patch` `sparse` `wip` `dispatch` `commit` `push` `pull` `fetch` `rebase`
+    `merge` …
+  - :LvimHex — `start` `stop` `toggle` `open`
+  - :LvimImage — `<path>`
+  - :LvimImageInline — `toggle` `on` `off`
+  - :LvimIndent — `enable` `disable` `toggle` `refresh`
+  - :LvimInstaller — `lsp` `dap` `linter` `formatter` `runtime` `compiler`
+    `parsers` `plugins` `float` `area` `bottom` `snapshot` `update-registry`
+  - :LvimJump — `jump` `ts` `char` `status`
+  - :LvimKeyring — `add` `generate` `import` `lock` `rotate` `status` `unlock`
+  - :LvimKeysHelper — `toggle` `enable` `disable` `status` `style` `delay`
+    `doctor` `cheatsheet` `stats` `test` `debug` `log`
+  - :LvimLang — `log` `providers` `status` `toolchain`
+  - :LvimLinguistics — `search` `export` `import` `reset` `preset` `float`
+    `area` `bottom` `toggle-insert-mode` `toggle-spelling` `Spelling`
+    `spell_active` `spell_language` `Insert` `Mode` `mode_active`
+    `insert_mode_language` `Config` `save_local` `delete_local` `config_sep`
+    `show_path`
+  - :LvimLoc — `browse` `close` `delete` `next` `open` `prev` `storage` `area`
+    `float` `bottom`
+  - :LvimLsp — `add_workspace_folder` `clear_references` `code_action` `dap`
+    `declaration` `declined` `definition` `diagnostic_current`
+    `diagnostic_next` `diagnostic_prev` `diagnostics` `document_highlight`
+    `document_symbol` `format` `hover` `implementation` `incoming_calls`
+    `info` `list_workspace_folders` `log` `outgoing_calls` `outline`
+    `outline_focus` `project` …
+  - :LvimLuaTable — `sort`
+  - :LvimPicker — `files` `grep` `grep_cword` `grep_cWORD` `grep_word`
+    `grep_visual` `grep_curbuf` `buffers` `oldfiles` `git_files` `directories`
+    `help_tags` `commands` `keymaps` `marks` `quickfix` `jumplist`
+    `colorschemes` `area` `float` `bottom`
+  - :LvimPreview — `start` `stop` `open` `artifacts` `qr` `status` `pick`
+    `export`
+  - :LvimQf — `browse` `close` `delete` `diagnostics` `next` `open` `prev`
+    `storage` `area` `float` `bottom`
+  - :LvimRemote — `init` `upload` `download` `diff` `sync-up` `sync-down`
+    `target` `watch`
+  - :LvimRender — `toggle` `on` `off` `split` `table`
+  - :LvimReplace — `open` `toggle` `close` `file` `word` `selection`
+  - :LvimRest — `prev` `ws` `cancel` `inspect` `save` `history` `export`
+    `send` `replay` `scratch` `next` `options` `import` `run` `dock` `grpc`
+    `auth` `all` `cookies` `close` `env`
+  - :LvimSearchExport — `buffer` `all` `args`
+  - :LvimShell — `aerc` `broot` `btop` `cmus` `fzf` `fzf_preview` `grep_qf`
+    `htop` `lazydocker` `lazygit` `live_grep` `ncdu` `ncmpcpp` `neomutt`
+    `posting` `tig` `vifm` `xplr` `yazi`
+  - :LvimSnippets — `float` `area` `bottom`
+  - :LvimSpace — `area` `bottom` `files` `float` `metrics` `open` `projects`
+    `save` `search` `tab` `tabs` `workspaces`
+  - :LvimTable — `toggle` `on` `off` `format` `from` `to` `eval` `row-insert`
+    `row-insert-above` `row-delete` `col-insert` `col-insert-before`
+    `col-delete` `row-up` `row-down` `col-left` `col-right`
+  - :LvimTasks — `run` `redo` `redo-failed` `stop` `history` `clear` `toggle`
+    `float` `area` `bottom`
+  - :LvimTerm — `toggle` `new` `next` `prev` `select` `kill` `float` `area`
+    `bottom`
+  - :LvimTest — `attach` `clear` `debug` `failed` `file` `jump` `last`
+    `output` `refresh` `run` `stop` `suite` `summary` `watch`
+  - :LvimTex — `build` `cite` `cites` `clean` `conceal` `continuous` `count`
+    `doc` `errors` `files` `imaps` `info` `labels` `main` `matchparen`
+    `output` `reload` `reverse` `selection` `stop` `stop_all` `toc` `view`
+  - :LvimUndo — `toggle` `open` `close` `project` `purge` `purge-all` `log`
+    `log-clear` `checkpoint` `float` `area` `bottom`
+  - :LvimVault — `marks` `jumps` `macros` `mark` `jump` `macro` `save` `float`
+    `area` `bottom`
+  - :LvimWinNav — `left` `down` `up` `right` `resize` `swap` `resize-mode`
+    `mux-config`
+
+------------------------------------------------------------------------------
+EDITOR COMMANDS                         *lvim-config-commands-editor-commands*
+
+Defined by the configuration itself, not by a plugin.
+
+  :CloseFloatWindows
+      Close every floating window.
+  :FocusFloatWindow
+      Cycle focus to the next float.
+  :GxOpen
+      Open whatever is under the cursor with the OS handler — URL, file, path.
+  :GxOpenDiag
+      Why `gx` resolved what it did, for the thing under the cursor.
+  :LspCodeLensRun
+      Run the code lens on this line.
+  :Messages
+      The message history.
+  :Quit
+      Close LVIM IDE.
+  :Save
+      Write the buffer (the distribution's save path).
+
+------------------------------------------------------------------------------
+HEALTH                                           *lvim-config-commands-health*
+
+Every plugin ships a `:checkhealth` section. The ones worth knowing:
+
+  `:checkhealth lvim-pack`
+      the loader's wiring, how many plugins are registered / loaded / waiting
+  `:checkhealth lvim-pkg`
+      the external tools the set needs, and what is installed
+  `:checkhealth lvim-lang`
+      the active provider, its toolchain and its tools
+  `:checkhealth lvim-lsp`
+      the attached servers and their capabilities
+
+==============================================================================
+3. KEYMAPS                                                  *lvim-config-keys*
+
+One manifest, `lua/keys/base/`, is the single source of truth for keymaps. It
+is split by when and where a key applies, and `lua/core/keys.lua` merges
+`lua/keys/user/` over it and applies each section at the right moment:
+
+  groups
+      File: `keys/base/groups.lua`
+      Applied: once, as the prefix labels the hint panel shows
+  global
+      File: `keys/base/global.lua`
+      Applied: at startup, per mode
+  lsp
+      File: `keys/base/lsp.lua`
+      Applied: buffer-local on `LspAttach`, guarded by the server's capability
+  lang
+      File: `keys/base/lang.lua`
+      Applied: buffer-local on `FileType`, per the provider's own command list
+  filetype
+      File: `keys/base/filetype.lua`
+      Applied: buffer-local on `FileType`
+  plugins
+      File: `keys/base/plugins.lua`
+      Applied: forwarded into a plugin's own `setup(opts.keys)`
+
+Add a key there, not in a plugin's config. The documented exception is a key
+that drives a plugin's live API rather than a command — lvim-winnav's
+`<C-h/j/k/l>` and `<C-Arrows>`, lvim-dap's `<A-1>`…`<A-0>`, lvim-term's
+generated `<C-c>1`…`9` — because it needs the module in hand.
+
+The `lang` section is the odd one out, deliberately: it is bound per PROVIDER
+rather than per filetype, so a language gets exactly the keys its own provider
+implements — and a language written tomorrow is covered the day its provider
+is, with no edit here.
+
+Nothing here has to be memorised: press a prefix and the hint panel names what
+follows it, `<Leader>uh` opens the cheatsheet, and `<Leader>sk` searches every
+live mapping.
+
+`<Leader>` is `Space`.
+
+------------------------------------------------------------------------------
+THE GROUPS                                       *lvim-config-keys-the-groups*
+
+  Prefix       Group ~
+  `<Leader>b`  Buffers
+  `<Leader>c`  Code / Edit
+  `<Leader>d`  Debug
+  `<Leader>f`  Files / Remote
+  `<Leader>g`  Git / Review
+  `<Leader>o`  Open / Tools
+  `<Leader>p`  Project / Space
+  `<Leader>r`  Run / Test / Tasks
+  `<Leader>s`  Search / Navigate
+  `<Leader>u`  UI / Toggles / Settings
+  `<Leader>w`  Windows
+
+------------------------------------------------------------------------------
+GLOBAL — NORMAL MODE                     *lvim-config-keys-global-normal-mode*
+
+<Leader>s — Search / Navigate ~    *lvim-config-keys-leader-s-search-navigate*
+
+  `<Leader>sf`
+      Action: Search: files
+      Runs: `:LvimPicker files`
+  `<Leader>sg`
+      Action: Search: live grep
+      Runs: `:LvimPicker grep`
+  `<Leader>sb`
+      Action: Search: buffers
+      Runs: `:LvimPicker buffers`
+  `<Leader>so`
+      Action: Search: recent files
+      Runs: `:LvimPicker oldfiles`
+  `<Leader>sm`
+      Action: Search: marks
+      Runs: `:LvimPicker marks`
+  `<Leader>sG`
+      Action: Search: git files
+      Runs: `:LvimPicker git_files`
+  `<Leader>sk`
+      Action: Search: keymaps
+      Runs: `:LvimPicker keymaps`
+  `<Leader>sc`
+      Action: Search: commands
+      Runs: `:LvimPicker commands`
+  `<Leader>sq`
+      Action: Search: quickfix
+      Runs: `:LvimPicker quickfix`
+  `<Leader>sr`
+      Action: Search: project replace
+      Runs: `:LvimReplace`
+  `<Leader>se`
+      Action: Search: matches to quickfix
+      Runs: `:LvimSearchExport`
+  `<Leader>sE`
+      Action: Search: matches to quickfix (all buffers)
+      Runs: `:LvimSearchExport all`
+
+<Leader>g — Git / Review ~              *lvim-config-keys-leader-g-git-review*
+
+  Key           Action                        Runs ~
+  `<Leader>gg`  Git: status                   `:LvimGit status`
+  `<Leader>gd`  Git: diffview                 `:LvimGit diffview`
+  `<Leader>gl`  Git: log                      `:LvimGit log`
+  `<Leader>gb`  Git: inline blame toggle      `:LvimGit toggle_blame`
+  `<Leader>gB`  Git: blame split              `:LvimGit blame`
+  `<Leader>gr`  Git: refs / bookmarks         `:LvimGit refs`
+  `<Leader>go`  Git: op log / reflog          `:LvimGit oplog`
+  `<Leader>gf`  Forge: dispatch (menu)        `:LvimForge dispatch`
+  `<Leader>gF`  Forge: topics (issues + PRs)  `:LvimForge topics`
+  `<Leader>gN`  Forge: notifications          `:LvimForge notifications`
+
+<Leader>d — Debug ~                          *lvim-config-keys-leader-d-debug*
+
+  Key           Action                     Runs ~
+  `<Leader>dc`  Debug: continue / start    `:LvimDap continue`
+  `<Leader>db`  Debug: toggle breakpoint   `:LvimDap toggle_breakpoint`
+  `<Leader>dB`  Debug: clear breakpoints   `:LvimDap clear_breakpoints`
+  `<Leader>dp`  Debug: pause               `:LvimDap pause`
+  `<Leader>dt`  Debug: terminate           `:LvimDap terminate`
+  `<Leader>dv`  Debug: toggle view         `:LvimDapView toggle`
+  `<Leader>dl`  Debug: start (LSP-driven)  `:LvimLsp dap`
+
+<Leader>r — Run / Test / Tasks ~    *lvim-config-keys-leader-r-run-test-tasks*
+
+  `<Leader>rn`
+      Action: Tasks: run template
+      Runs: `:LvimTasks run`
+  `<Leader>ra`
+      Action: Tasks: panel
+      Runs: `:LvimTasks toggle`
+  `<Leader>rh`
+      Action: Tasks: history
+      Runs: `:LvimTasks history`
+  `<Leader>rx`
+      Action: Tasks: stop
+      Runs: `:LvimTasks stop`
+  `<Leader>rr`
+      Action: Run: build recipe
+      Runs: `:LvimBuild run`
+  `<Leader>rb`
+      Action: Build: action chooser
+      Runs: `:LvimBuild`
+  `<Leader>rl`
+      Action: Build: show redo target
+      Runs: `:LvimBuild last`
+  `<Leader>rd`
+      Action: Build: redo last action
+      Runs: `:LvimBuild redo`
+  `<Leader>rt`
+      Action: Test: nearest
+      Runs: `:LvimTest run`
+  `<Leader>rF`
+      Action: Test: file
+      Runs: `:LvimTest file`
+  `<Leader>rs`
+      Action: Test: suite
+      Runs: `:LvimTest suite`
+  `<Leader>rf`
+      Action: Test: rerun failed
+      Runs: `:LvimTest failed`
+  `<Leader>rS`
+      Action: Test: summary panel (m marks, R runs marked)
+      Runs: `:LvimTest summary`
+  `<Leader>ro`
+      Action: Test: output
+      Runs: `:LvimTest output`
+  `<Leader>rw`
+      Action: Test: watch
+      Runs: `:LvimTest watch`
+
+<Leader>f — Files / Remote ~          *lvim-config-keys-leader-f-files-remote*
+
+  `<Leader>ff`
+      Action: Files: explorer
+      Runs: `:LvimFiles`
+  `<Leader>fx`
+      Action: Files: open under cursor (OS)
+      Runs: `:GxOpen`
+  `<Leader>fp`
+      Action: Files: print (printer / PDF) — in visual mode, the selection
+      Runs: `:LvimPrint`
+  `<Leader>fi`
+      Action: Remote: init project config
+      Runs: `:LvimRemote init`
+  `<Leader>fu`
+      Action: Remote: upload buffer
+      Runs: `:LvimRemote upload`
+  `<Leader>fd`
+      Action: Remote: download buffer
+      Runs: `:LvimRemote download`
+  `<Leader>fD`
+      Action: Remote: diff buffer
+      Runs: `:LvimRemote diff`
+  `<Leader>fs`
+      Action: Remote: sync up (review)
+      Runs: `:LvimRemote sync-up`
+  `<Leader>fS`
+      Action: Remote: sync down (review)
+      Runs: `:LvimRemote sync-down`
+
+<Leader>b — Buffers ~                      *lvim-config-keys-leader-b-buffers*
+
+  Key           Action                  Runs ~
+  `<Leader>bb`  Buffers: history list   `:LvimBufHistory list`
+  `<Leader>bn`  Buffers: forward        `:LvimBufHistory forward`
+  `<Leader>bp`  Buffers: back           `:LvimBufHistory back`
+  `<Leader>bc`  Buffers: clear history  `:LvimBufHistory clear`
+  `<Leader>bd`  Buffers: delete         `:enew | bdelete #`
+
+<Leader>w — Windows ~                      *lvim-config-keys-leader-w-windows*
+
+  `<Leader>wv`
+      Action: Window: split right
+      Runs: `:vsplit`
+  `<Leader>w-`
+      Action: Window: split below
+      Runs: `:split`
+  `<Leader>wc`
+      Action: Window: close
+      Runs: `<C-w>c`
+  `<Leader>wo`
+      Action: Window: close others
+      Runs: `<C-w>o`
+  `<Leader>w=`
+      Action: Window: equalise
+      Runs: `:wincmd =`
+  `<Leader>wp`
+      Action: Window: pick
+      Runs: `:LvimWinPick`
+  `<Leader>ws`
+      Action: Window: swap
+      Runs: `:LvimWinMove swap`
+  `<Leader>wm`
+      Action: Window: move mode (h/j/k/l · H/J/K/L edge · s swap · q quit)
+      Runs: `:LvimWinMove`
+
+<Leader>p — Project / Space ~        *lvim-config-keys-leader-p-project-space*
+
+  Key           Action                        Runs ~
+  `<Leader>pp`  Space: projects / workspaces  `:LvimSpace`
+  `<Leader>pt`  Space: new tab                `:LvimSpace tab new`
+  `<Leader>px`  Space: close tab              `:LvimSpace tab close`
+  `<Leader>pn`  Space: next tab               `:LvimSpace tab next`
+  `<Leader>pP`  Space: prev tab               `:LvimSpace tab prev`
+  `<Leader>pl`  Space: move tab right         `:LvimSpace tab move-next`
+  `<Leader>ph`  Space: move tab left          `:LvimSpace tab move-prev`
+  `<Leader>pj`  Space: jump to tab by index   `:LvimSpace tab goto`
+  `<Leader>pr`  Space: rename tab             `:LvimSpace tab rename`
+
+<Leader>c — Code / Edit ~                *lvim-config-keys-leader-c-code-edit*
+
+  Key           Action                             Runs ~
+  `<Leader>cc`  Code: comment line                 `:LvimComment line`
+  `<Leader>cb`  Code: comment block                `:LvimComment block`
+  `<Leader>ct`  Code: table mode toggle            `:LvimTable toggle`
+  `<Leader>cp`  Code: pick colour                  `:LvimColorPicker pick`
+  `<Leader>ck`  Code: convert colour               `:LvimColorPicker convert`
+  `<Leader>co`  Code: run a command into a window  `:LvimEval`
+
+<Leader>o — Open / Tools ~              *lvim-config-keys-leader-o-open-tools*
+
+  Key           Action                       Runs ~
+  `<Leader>ot`  Open: terminal               `:LvimTerm toggle`
+  `<Leader>of`  Open: file commander (area)  `:LvimCommander area`
+  `<Leader>os`  Open: shell launcher         `:LvimShell`
+  `<Leader>od`  Open: database client        `:LvimDb`
+  `<Leader>oa`  Open: REST scratchpad        `:LvimRest scratch`
+  `<Leader>oA`  Open: REST history           `:LvimRest history`
+  `<Leader>op`  Open: live preview           `:LvimPreview start`
+  `<Leader>oP`  Open: stop live preview      `:LvimPreview stop`
+  `<Leader>oi`  Open: image render toggle    `:LvimImage toggle`
+  `<Leader>oc`  Open: calendar (bottom)      `:LvimCalendar bottom`
+  `<Leader>oC`  Open: calendar (float)       `:LvimCalendar float`
+  `<Leader>oh`  Open: dashboard              `:LvimDashboard`
+  `<Leader>ov`  Open: vault (macros/marks)   `:LvimVault`
+  `<Leader>oI`  Open: icon picker            `:LvimIcons`
+  `<Leader>on`  Open: Neomutt (mail)         `:LvimShell neomutt`
+
+                               *lvim-config-keys-leader-u-ui-toggles-settings*
+<Leader>u — UI / Toggles / Settings ~
+
+  Key           Action                        Runs ~
+  `<Leader>uc`  UI: control center            `:LvimControlCenter lvim`
+  `<Leader>ug`  UI: general settings          `:LvimControlCenter general`
+  `<Leader>ua`  UI: appearance settings       `:LvimControlCenter appearance`
+  `<Leader>uL`  UI: LSP settings              `:LvimControlCenter lsp`
+  `<Leader>uC`  UI: commands settings         `:LvimControlCenter commands`
+  `<Leader>up`  UI: projects settings         `:LvimControlCenter projects`
+  `<Leader>ui`  UI: installer                 `:LvimInstaller`
+  `<Leader>ud`  UI: dependencies              `:LvimDeps`
+  `<Leader>uk`  UI: keyring                   `:LvimKeyring`
+  `<Leader>uh`  UI: keymap cheatsheet         `:LvimKeysHelper`
+  `<Leader>uz`  UI: undo history              `:LvimUndo toggle`
+  `<Leader>uj`  UI: undo project checkpoints  `:LvimUndo project`
+  `<Leader>ue`  UI: undo log                  `:LvimUndo log`
+  `<Leader>uU`  UI: undo purge this buffer    `:LvimUndo purge`
+  `<Leader>uP`  UI: undo purge all            `:LvimUndo purge-all`
+  `<Leader>uI`  UI: indent guides toggle      `:LvimIndent toggle`
+  `<Leader>ux`  UI: sticky context toggle     `:LvimContext toggle`
+  `<Leader>um`  UI: messages                  `:Messages`
+
+                            *lvim-config-keys-editor-core-windows-and-buffers*
+Editor core, windows and buffers ~
+
+  `<C-,>`
+      Action: Commander: toggle (area)
+      Runs: `:LvimCommander toggle area`
+  `<S-x>`
+      Action: Files: toggle panel
+      Runs: `:LvimFiles toggle`
+  `<C-c><C-f>`
+      Action: Files: toggle panel
+      Runs: `:LvimFiles toggle`
+  `<S-q>`
+      Action: Files: close panel
+      Runs: `:LvimFiles close`
+  `gcd`
+      Action: Delete all comments
+      Runs: `:LvimComments strip`
+  `<Esc>`
+      Action: Clear search highlight
+      Runs: `<Esc>:noh`
+  `j`
+      Action: Move down (visual-line aware)
+      Runs: `v:count == 0 ? 'gj' : 'j'`
+  `k`
+      Action: Move up (visual-line aware)
+      Runs: `v:count == 0 ? 'gk' : 'k'`
+  `<C-c>N`
+      Action: Create empty buffer
+      Runs: `:enew`
+  `<C-c>s`
+      Action: Save
+      Runs: `:Save`
+  `<C-c>a`
+      Action: Save all
+      Runs: `:wa`
+  `<C-c>e`
+      Action: Close LvimIDE
+      Runs: `:Quit`
+  `<C-c>x`
+      Action: Close current window
+      Runs: `<C-w>c`
+  `<C-c>o`
+      Action: Close other windows
+      Runs: `<C-w>o`
+  `<C-c>d`
+      Action: Delete buffer
+      Runs: `:enew | bdelete #`
+  `<C-c>=`
+      Action: Equalise window sizes
+      Runs: `:wincmd=`
+  `<C-c>n`
+      Action: Next tab
+      Runs: `:tabn`
+  `<C-c>p`
+      Action: Previous tab
+      Runs: `:tabp`
+  `<C-c>fc`
+      Action: Close all floats
+      Runs: `:CloseFloatWindows`
+  `<C-c>ff`
+      Action: Cycle focus to next float
+      Runs: `:FocusFloatWindow`
+  `<C-c>c`
+      Action: Inspect highlight under cursor
+      Runs: `:Inspect`
+  `<C-c>O`
+      Action: Open current file in OS handler
+      Runs: `:lua vim.ui.open(vim.fn.expand('%'))`
+  `<Leader>N`
+      Action: New file in insert mode
+      Runs: `:ene | startinsert`
+  `<Leader>n` / `<Leader>P`
+      Action: Dock: next / previous consumer in the current layout (lvim-utils
+      dock; `P`, not `p` — `<Leader>p` is the Space group prefix)
+      Runs: `:LvimDock <layout> next|prev`
+  `<Leader>x` / `<Leader>m`
+      Action: Dock: kill the visible consumer / the dock menu
+      Runs: `:LvimDock menu`
+  `gp`
+      Action: Window: pick
+      Runs: `:LvimWinPick`
+  `<C-c>w`
+      Action: Window: move mode
+      Runs: `:LvimWinMove`
+  `<C-c>l`
+      Action: Linguistics: toggle insert language
+      Runs: `:LvimLinguistics toggle-insert-mode`
+  `<C-c>k`
+      Action: Linguistics: toggle spelling
+      Runs: `:LvimLinguistics toggle-spelling`
+  `<C-n>`
+      Action: Buffer history forward
+      Runs: `<Plug>(LvimBufHistoryForward)`
+  `<C-p>`
+      Action: Buffer history back
+      Runs: `<Plug>(LvimBufHistoryBack)`
+  `<C-c>.` (n/x/o)
+      Action: Jump
+      Runs: `<Plug>(lvim-jump)`
+  `<C-c>;` (n/x/o)
+      Action: Jump (search)
+      Runs: `<Plug>(lvim-jump)`
+  `<C-c>,` (n/x)
+      Action: Treesitter select
+      Runs: `<Plug>(lvim-jump-ts)`
+
+                       *lvim-config-keys-marks-jumps-and-macros-m-as-a-prefix*
+Marks, jumps and macros (m as a prefix) ~
+
+  `mvm`
+      Action: Vault: marks
+      Runs: `:LvimVault marks`
+  `mvj`
+      Action: Vault: jumps
+      Runs: `:LvimVault jumps`
+  `mvc`
+      Action: Vault: macros
+      Runs: `:LvimVault macros`
+  `mam`
+      Action: Vault mark: add local
+      Runs: `:LvimVault mark add-local`
+  `maM`
+      Action: Vault mark: add global
+      Runs: `:LvimVault mark add-global`
+  `mdm`
+      Action: Vault mark: delete local (line)
+      Runs: `:LvimVault mark delete-local`
+  `mdM`
+      Action: Vault mark: delete global (line)
+      Runs: `:LvimVault mark delete-global`
+  `mDm`
+      Action: Vault mark: delete all local
+      Runs: `:LvimVault mark delete-locals`
+  `mDM`
+      Action: Vault mark: delete all global
+      Runs: `:LvimVault mark delete-globals`
+  `mcm`
+      Action: Vault mark: change local (line)
+      Runs: `:LvimVault mark change-local`
+  `mcM`
+      Action: Vault mark: change global (line)
+      Runs: `:LvimVault mark change-global`
+  `mnm`
+      Action: Vault mark: annotate local (line)
+      Runs: `:LvimVault mark annotate-local`
+  `mnM`
+      Action: Vault mark: annotate global (line)
+      Runs: `:LvimVault mark annotate-global`
+  `mgm`
+      Action: Vault mark: jump to local by letter
+      Runs: `:LvimVault mark jump-local`
+  `mgM`
+      Action: Vault mark: jump to global by letter
+      Runs: `:LvimVault mark jump-global`
+  `m]`
+      Action: Vault mark: next (buffer)
+      Runs: `:LvimVault mark next`
+  `m[`
+      Action: Vault mark: prev (buffer)
+      Runs: `:LvimVault mark prev`
+
+------------------------------------------------------------------------------
+GLOBAL — VISUAL MODE                     *lvim-config-keys-global-visual-mode*
+
+  Key           Action                        Runs ~
+  `<Leader>cc`  Code: comment selection       `:LvimComment line`
+  `<Leader>cp`  Code: pick colour             `:LvimColorPicker pick`
+  `*`           Search forward in selection   `<Esc>/\%V`
+  `#`           Search backward in selection  `<Esc>?\%V`
+
+------------------------------------------------------------------------------
+GLOBAL — INSERT MODE                     *lvim-config-keys-global-insert-mode*
+
+  Key      Action                    Runs ~
+  `<C-j>`  Move down by visual line  `<C-o>gj`
+  `<C-k>`  Move up by visual line    `<C-o>gk`
+
+------------------------------------------------------------------------------
+GLOBAL — TERMINAL MODE                 *lvim-config-keys-global-terminal-mode*
+
+  Key      Action                 Runs ~
+  `<Esc>`  Terminal: normal mode  `<C-\><C-n>`
+
+------------------------------------------------------------------------------
+LSP                                                     *lvim-config-keys-lsp*
+
+Applied buffer-local when a server attaches, and only where that server can
+answer: each entry names the capability it needs, so `gi` is simply not bound
+on a server without an implementation provider. Diagnostics deliberately live
+on `]d` / `[d` / `gld` rather than `d*`, which would make the delete operator
+wait out `timeoutlen` on every LSP buffer.
+
+  `gd`
+      Action: Go to definition
+      Runs: `:LvimLsp definition`
+      Needs capability: `definitionProvider`
+  `gD`
+      Action: Go to declaration
+      Runs: `:LvimLsp declaration`
+      Needs capability: `declarationProvider`
+  `gt`
+      Action: Go to type definition
+      Runs: `:LvimLsp type_definition`
+      Needs capability: `typeDefinitionProvider`
+  `gi`
+      Action: Go to implementation
+      Runs: `:LvimLsp implementation`
+      Needs capability: `implementationProvider`
+  `gr`
+      Action: Find references
+      Runs: `:LvimLsp references`
+      Needs capability: `referencesProvider`
+  `K`
+      Action: Hover information
+      Runs: `:LvimLsp hover`
+      Needs capability: `hoverProvider`
+  `<C-k>` (i)
+      Action: Signature help
+      Runs: `:LvimLsp signature_help`
+      Needs capability: `signatureHelpProvider`
+  `ge`
+      Action: Rename symbol
+      Runs: `:LvimLsp rename`
+      Needs capability: `renameProvider`
+  `ga`
+      Action: Code action
+      Runs: `<lua>`
+      Needs capability: `codeActionProvider`
+  `gf`
+      Action: Format document
+      Runs: `:LvimLsp format`
+      Needs capability: `documentFormattingProvider`
+  `gF` (v)
+      Action: Format selection
+      Runs: `:LvimLsp range_format`
+      Needs capability: `documentRangeFormattingProvider`
+  `gs`
+      Action: Document symbols
+      Runs: `:LvimLsp document_symbol`
+      Needs capability: `documentSymbolProvider`
+  `gS`
+      Action: Workspace symbols
+      Runs: `:LvimLsp workspace_symbol`
+      Needs capability: `workspaceSymbolProvider`
+  `gld`
+      Action: Show line diagnostics
+      Runs: `:LvimLsp diagnostic_current`
+      Needs capability: —
+  `]d`
+      Action: Next diagnostic
+      Runs: `:LvimLsp diagnostic_next`
+      Needs capability: —
+  `[d`
+      Action: Previous diagnostic
+      Runs: `:LvimLsp diagnostic_prev`
+      Needs capability: —
+  `gL`
+      Action: Run CodeLens
+      Runs: `:LspCodeLensRun`
+      Needs capability: `codeLensProvider`
+  `glc`
+      Action: Incoming calls
+      Runs: `:LvimLsp incoming_calls`
+      Needs capability: `callHierarchyProvider`
+  `glC`
+      Action: Outgoing calls
+      Runs: `:LvimLsp outgoing_calls`
+      Needs capability: `callHierarchyProvider`
+  `ghr`
+      Action: Highlight references
+      Runs: `:LvimLsp document_highlight`
+      Needs capability: `documentHighlightProvider`
+  `ghc`
+      Action: Clear highlights
+      Runs: `:LvimLsp clear_references`
+      Needs capability: `documentHighlightProvider`
+  `goa`
+      Action: Add workspace folder
+      Runs: `:LvimLsp add_workspace_folder`
+      Needs capability: `(predicate)`
+  `gor`
+      Action: Remove workspace folder
+      Runs: `:LvimLsp remove_workspace_folder`
+      Needs capability: `(predicate)`
+  `gol`
+      Action: List workspace folders
+      Runs: `:LvimLsp list_workspace_folders`
+      Needs capability: `(predicate)`
+
+------------------------------------------------------------------------------
+THE LANGUAGE LAYER                       *lvim-config-keys-the-language-layer*
+
+Nine chords, one meaning, every language: `:LvimLang <cmd>` dispatches to the
+provider of the buffer you are in, so the same key runs a Go file with `go
+run`, a Rust one with `cargo run` and a Python one with the interpreter its
+project resolves to.
+
+A chord is bound only where the provider really implements it — a language
+without a debug command never gets a debug key that would answer "no such
+command". Across the live registry: `config` 91 providers, `run` 49, `build`
+47, `test` 43, `test-func` 19, `debug` 17, `deps` 16, `test-file` 14,
+`debug-test` 10.
+
+They live on `<C-c><C-c>` rather than `<Leader>r`, because that group is the
+CROSS-language tooling (tasks, build, test) and putting the language layer
+there would shadow it.
+
+  Chord          Command                 Action ~
+  `<C-c><C-c>r`  `:LvimLang run`         Run
+  `<C-c><C-c>b`  `:LvimLang build`       Build
+  `<C-c><C-c>t`  `:LvimLang test`        Test: all
+  `<C-c><C-c>f`  `:LvimLang test-func`   Test: function under the cursor
+  `<C-c><C-c>F`  `:LvimLang test-file`   Test: this file
+  `<C-c><C-c>d`  `:LvimLang debug`       Debug
+  `<C-c><C-c>D`  `:LvimLang debug-test`  Debug: the test under the cursor
+  `<C-c><C-c>p`  `:LvimLang deps`        Dependencies
+  `<C-c><C-c>c`  `:LvimLang config`      Run configuration
+
+------------------------------------------------------------------------------
+PER LANGUAGE                                   *lvim-config-keys-per-language*
+
+What each provider offers BEYOND the shared nine — its own tools, one chord
+each. The letter is derived, never invented: the command's first letter when
+the shared layer has not taken it, its uppercase next, then a consonant from
+the word. `r b t f F d D p c` are the shared nine and are never reused, so
+nothing here can shadow "run" or "test".
+
+Dart is the one hand-tuned section: a Flutter dev session (hot reload,
+restart, the device, the inspector) has no counterpart in other languages, and
+its chords predate this layer.
+
+ansible ~                                           *lvim-config-keys-ansible*
+
+  Chord          Action        Runs ~
+  `<C-c><C-c>l`  ansible-lint  `:LvimLang lint`
+
+astro ~                                               *lvim-config-keys-astro*
+
+  Chord          Action       Runs ~
+  `<C-c><C-c>v`  npm run dev  `:LvimLang dev`
+
+bash ~                                                 *lvim-config-keys-bash*
+
+  Chord          Action             Runs ~
+  `<C-c><C-c>C`  shellcheck <file>  `:LvimLang check`
+
+bib ~                                                   *lvim-config-keys-bib*
+
+  Chord          Action      Runs ~
+  `<C-c><C-c>C`  latexmk -c  `:LvimLang clean`
+
+c ~                                                       *lvim-config-keys-c*
+
+  Chord          Action            Runs ~
+  `<C-c><C-c>C`  compile-commands  `:LvimLang compile-commands`
+  `<C-c><C-c>n`  configure         `:LvimLang configure`
+  `<C-c><C-c>s`  switch-header     `:LvimLang switch-header`
+  `<C-c><C-c>S`  symbol-info       `:LvimLang symbol-info`
+
+cmake ~                                               *lvim-config-keys-cmake*
+
+  Chord          Action          Runs ~
+  `<C-c><C-c>C`  cmake -B build  `:LvimLang configure`
+
+cpp ~                                                   *lvim-config-keys-cpp*
+
+  Chord          Action            Runs ~
+  `<C-c><C-c>C`  compile-commands  `:LvimLang compile-commands`
+  `<C-c><C-c>n`  configure         `:LvimLang configure`
+  `<C-c><C-c>s`  switch-header     `:LvimLang switch-header`
+  `<C-c><C-c>S`  symbol-info       `:LvimLang symbol-info`
+
+cs ~                                                     *lvim-config-keys-cs*
+
+  Chord          Action                           Runs ~
+  `<C-c><C-c>a`  add                              `:LvimLang add`
+  `<C-c><C-c>C`  dotnet clean [args]              `:LvimLang clean`
+  `<C-c><C-c>R`  dotnet remove package <package>  `:LvimLang remove`
+  `<C-c><C-c>s`  dotnet restore [args]            `:LvimLang restore`
+
+cue ~                                                   *lvim-config-keys-cue*
+
+  Chord          Action           Runs ~
+  `<C-c><C-c>e`  cue eval <file>  `:LvimLang eval`
+  `<C-c><C-c>v`  cue vet          `:LvimLang vet`
+
+dart ~                                                 *lvim-config-keys-dart*
+
+  Chord          Action           Runs ~
+  `<C-c><C-c>h`  Hot reload       `:LvimLang reload`
+  `<C-c><C-c>R`  Hot restart      `:LvimLang restart`
+  `<C-c><C-c>A`  Attach           `:LvimLang attach`
+  `<C-c><C-c>x`  Detach           `:LvimLang detach`
+  `<C-c><C-c>q`  Quit             `:LvimLang quit`
+  `<C-c><C-c>m`  Emulators        `:LvimLang emulators`
+  `<C-c><C-c>g`  Dev log          `:LvimLang log toggle`
+  `<C-c><C-c>v`  DevTools         `:LvimLang devtools`
+  `<C-c><C-c>i`  Inspect widget   `:LvimLang inspect`
+  `<C-c><C-c>y`  Debug paint      `:LvimLang paint`
+  `<C-c><C-c>B`  Brightness       `:LvimLang brightness`
+  `<C-c><C-c>P`  Target platform  `:LvimLang platform`
+  `<C-c><C-c>L`  Closing labels   `:LvimLang labels`
+  `<C-c><C-c>u`  Pub get          `:LvimLang pub get`
+  `<C-c><C-c>U`  Pub upgrade      `:LvimLang pub upgrade`
+  `<C-c><C-c>s`  Go to super      `:LvimLang super`
+  `<C-c><C-c>a`  Reanalyze        `:LvimLang reanalyze`
+  `<C-c><C-c>l`  Restart dartls   `:LvimLang lsp restart`
+  `<C-c><C-c>I`  Install SDK      `:LvimLang install`
+  `<C-c><C-c>o`  Outline          `:LvimLsp outline`
+  `<C-c><C-c>e`  Rename           `:LvimLsp rename`
+
+dune ~                                                 *lvim-config-keys-dune*
+
+  `<C-c><C-c>e`
+      Action: exec
+      Runs: `:LvimLang exec`
+  `<C-c><C-c>m`
+      Action: dune build @fmt --auto-promote (ocamlformat)
+      Runs: `:LvimLang fmt`
+  `<C-c><C-c>u`
+      Action: dune utop [dir]
+      Runs: `:LvimLang utop`
+
+eelixir ~                                           *lvim-config-keys-eelixir*
+
+  Chord          Action              Runs ~
+  `<C-c><C-c>C`  mix compile [args]  `:LvimLang compile`
+  `<C-c><C-c>R`  mix credo [args]    `:LvimLang credo`
+  `<C-c><C-c>m`  mix format [args]   `:LvimLang format`
+  `<C-c><C-c>i`  iex -S mix [args]   `:LvimLang iex`
+
+elixir ~                                             *lvim-config-keys-elixir*
+
+  Chord          Action              Runs ~
+  `<C-c><C-c>C`  mix compile [args]  `:LvimLang compile`
+  `<C-c><C-c>R`  mix credo [args]    `:LvimLang credo`
+  `<C-c><C-c>m`  mix format [args]   `:LvimLang format`
+  `<C-c><C-c>i`  iex -S mix [args]   `:LvimLang iex`
+
+erlang ~                                             *lvim-config-keys-erlang*
+
+  `<C-c><C-c>C`
+      Action: rebar3 compile [args]
+      Runs: `:LvimLang compile`
+  `<C-c><C-c>T`
+      Action: rebar3 ct [args]
+      Runs: `:LvimLang ct`
+  `<C-c><C-c>S`
+      Action: ct-suite
+      Runs: `:LvimLang ct-suite`
+  `<C-c><C-c>e`
+      Action: rebar3 eunit [args]
+      Runs: `:LvimLang eunit`
+  `<C-c><C-c>m`
+      Action: erlfmt --write <current file>
+      Runs: `:LvimLang fmt`
+  `<C-c><C-c>s`
+      Action: rebar3 shell [args] (+ active run config)
+      Runs: `:LvimLang shell`
+
+eruby ~                                               *lvim-config-keys-eruby*
+
+  Chord          Action                          Runs ~
+  `<C-c><C-c>a`  bundle add <gem> [--version …]  `:LvimLang add`
+  `<C-c><C-c>R`  rake                            `:LvimLang rake`
+  `<C-c><C-c>m`  bundle remove <gem…>            `:LvimLang remove`
+  `<C-c><C-c>B`  rubocop [args]                  `:LvimLang rubocop`
+  `<C-c><C-c>x`  rubocop -A [args]               `:LvimLang rubocop-fix`
+  `<C-c><C-c>u`  bundle update [gem…]            `:LvimLang update`
+
+fsharp ~                                             *lvim-config-keys-fsharp*
+
+  Chord          Action                           Runs ~
+  `<C-c><C-c>a`  add                              `:LvimLang add`
+  `<C-c><C-c>C`  dotnet clean [args]              `:LvimLang clean`
+  `<C-c><C-c>m`  fantomas [paths…]                `:LvimLang format`
+  `<C-c><C-c>R`  dotnet remove package <package>  `:LvimLang remove`
+  `<C-c><C-c>s`  dotnet restore [args]            `:LvimLang restore`
+
+go ~                                                     *lvim-config-keys-go*
+
+  Chord          Action                                Runs ~
+  `<C-c><C-c>C`  coverage [clear]                      `:LvimLang coverage`
+  `<C-c><C-c>g`  go generate ./... [args]              `:LvimLang generate`
+  `<C-c><C-c>G`  go get <module[@version]> | -u ./...  `:LvimLang get`
+  `<C-c><C-c>s`  gotests                               `:LvimLang gotests`
+  `<C-c><C-c>S`  gotestsum                             `:LvimLang gotestsum`
+  `<C-c><C-c>i`  impl <receiver…> <interface>          `:LvimLang impl`
+  `<C-c><C-c>m`  mod tidy|download|verify|graph|why    `:LvimLang mod`
+  `<C-c><C-c>T`  tags <add|remove> [json|xml|…]        `:LvimLang tags`
+  `<C-c><C-c>v`  go vet ./... [args]                   `:LvimLang vet`
+
+gomod ~                                               *lvim-config-keys-gomod*
+
+  Chord          Action                                Runs ~
+  `<C-c><C-c>C`  coverage [clear]                      `:LvimLang coverage`
+  `<C-c><C-c>g`  go generate ./... [args]              `:LvimLang generate`
+  `<C-c><C-c>G`  go get <module[@version]> | -u ./...  `:LvimLang get`
+  `<C-c><C-c>s`  gotests                               `:LvimLang gotests`
+  `<C-c><C-c>S`  gotestsum                             `:LvimLang gotestsum`
+  `<C-c><C-c>i`  impl <receiver…> <interface>          `:LvimLang impl`
+  `<C-c><C-c>m`  mod tidy|download|verify|graph|why    `:LvimLang mod`
+  `<C-c><C-c>T`  tags <add|remove> [json|xml|…]        `:LvimLang tags`
+  `<C-c><C-c>v`  go vet ./... [args]                   `:LvimLang vet`
+
+gotmpl ~                                             *lvim-config-keys-gotmpl*
+
+  Chord          Action                                Runs ~
+  `<C-c><C-c>C`  coverage [clear]                      `:LvimLang coverage`
+  `<C-c><C-c>g`  go generate ./... [args]              `:LvimLang generate`
+  `<C-c><C-c>G`  go get <module[@version]> | -u ./...  `:LvimLang get`
+  `<C-c><C-c>s`  gotests                               `:LvimLang gotests`
+  `<C-c><C-c>S`  gotestsum                             `:LvimLang gotestsum`
+  `<C-c><C-c>i`  impl <receiver…> <interface>          `:LvimLang impl`
+  `<C-c><C-c>m`  mod tidy|download|verify|graph|why    `:LvimLang mod`
+  `<C-c><C-c>T`  tags <add|remove> [json|xml|…]        `:LvimLang tags`
+  `<C-c><C-c>v`  go vet ./... [args]                   `:LvimLang vet`
+
+gowork ~                                             *lvim-config-keys-gowork*
+
+  Chord          Action                                Runs ~
+  `<C-c><C-c>C`  coverage [clear]                      `:LvimLang coverage`
+  `<C-c><C-c>g`  go generate ./... [args]              `:LvimLang generate`
+  `<C-c><C-c>G`  go get <module[@version]> | -u ./...  `:LvimLang get`
+  `<C-c><C-c>s`  gotests                               `:LvimLang gotests`
+  `<C-c><C-c>S`  gotestsum                             `:LvimLang gotestsum`
+  `<C-c><C-c>i`  impl <receiver…> <interface>          `:LvimLang impl`
+  `<C-c><C-c>m`  mod tidy|download|verify|graph|why    `:LvimLang mod`
+  `<C-c><C-c>T`  tags <add|remove> [json|xml|…]        `:LvimLang tags`
+  `<C-c><C-c>v`  go vet ./... [args]                   `:LvimLang vet`
+
+haskell ~                                           *lvim-config-keys-haskell*
+
+  Chord          Action                            Runs ~
+  `<C-c><C-c>C`  stack clean / cabal clean [args]  `:LvimLang clean`
+
+hcl ~                                                   *lvim-config-keys-hcl*
+
+  Chord          Action              Runs ~
+  `<C-c><C-c>P`  terraform plan      `:LvimLang plan`
+  `<C-c><C-c>v`  terraform validate  `:LvimLang validate`
+
+heex ~                                                 *lvim-config-keys-heex*
+
+  Chord          Action              Runs ~
+  `<C-c><C-c>C`  mix compile [args]  `:LvimLang compile`
+  `<C-c><C-c>R`  mix credo [args]    `:LvimLang credo`
+  `<C-c><C-c>m`  mix format [args]   `:LvimLang format`
+  `<C-c><C-c>i`  iex -S mix [args]   `:LvimLang iex`
+
+helm ~                                                 *lvim-config-keys-helm*
+
+  Chord          Action           Runs ~
+  `<C-c><C-c>l`  helm lint .      `:LvimLang lint`
+  `<C-c><C-c>T`  helm template .  `:LvimLang template`
+
+java ~                                                 *lvim-config-keys-java*
+
+  `<C-c><C-c>e`
+      Action: extract-constant
+      Runs: `:LvimLang extract-constant`
+  `<C-c><C-c>E`
+      Action: extract-method
+      Runs: `:LvimLang extract-method`
+  `<C-c><C-c>x`
+      Action: extract-variable
+      Runs: `:LvimLang extract-variable`
+  `<C-c><C-c>o`
+      Action: jdtls: remove unused + order imports
+      Runs: `:LvimLang organize-imports`
+
+javascript ~                                     *lvim-config-keys-javascript*
+
+  `<C-c><C-c>a`
+      Action: add <package…>
+      Runs: `:LvimLang add`
+  `<C-c><C-c>C`
+      Action: coverage [clear]
+      Runs: `:LvimLang coverage`
+  `<C-c><C-c>v`
+      Action: run the `dev` script
+      Runs: `:LvimLang dev`
+  `<C-c><C-c>i`
+      Action: install
+      Runs: `:LvimLang install`
+  `<C-c><C-c>R`
+      Action: remove <package…>
+      Runs: `:LvimLang remove`
+  `<C-c><C-c>s`
+      Action: script [name]
+      Runs: `:LvimLang script`
+  `<C-c><C-c>T`
+      Action: emit .d.ts declarations (tsc --declaration)
+      Runs: `:LvimLang types`
+  `<C-c><C-c>u`
+      Action: update [package…]
+      Runs: `:LvimLang update`
+
+javascriptreact ~                           *lvim-config-keys-javascriptreact*
+
+  `<C-c><C-c>a`
+      Action: add <package…>
+      Runs: `:LvimLang add`
+  `<C-c><C-c>C`
+      Action: coverage [clear]
+      Runs: `:LvimLang coverage`
+  `<C-c><C-c>v`
+      Action: run the `dev` script
+      Runs: `:LvimLang dev`
+  `<C-c><C-c>i`
+      Action: install
+      Runs: `:LvimLang install`
+  `<C-c><C-c>R`
+      Action: remove <package…>
+      Runs: `:LvimLang remove`
+  `<C-c><C-c>s`
+      Action: script [name]
+      Runs: `:LvimLang script`
+  `<C-c><C-c>T`
+      Action: emit .d.ts declarations (tsc --declaration)
+      Runs: `:LvimLang types`
+  `<C-c><C-c>u`
+      Action: update [package…]
+      Runs: `:LvimLang update`
+
+lhaskell ~                                         *lvim-config-keys-lhaskell*
+
+  Chord          Action                            Runs ~
+  `<C-c><C-c>C`  stack clean / cabal clean [args]  `:LvimLang clean`
+
+menhir ~                                             *lvim-config-keys-menhir*
+
+  `<C-c><C-c>e`
+      Action: exec
+      Runs: `:LvimLang exec`
+  `<C-c><C-c>m`
+      Action: dune build @fmt --auto-promote (ocamlformat)
+      Runs: `:LvimLang fmt`
+  `<C-c><C-c>u`
+      Action: dune utop [dir]
+      Runs: `:LvimLang utop`
+
+mysql ~                                               *lvim-config-keys-mysql*
+
+  Chord          Action                Runs ~
+  `<C-c><C-c>l`  sqlfluff lint <file>  `:LvimLang lint`
+
+objc ~                                                 *lvim-config-keys-objc*
+
+  Chord          Action            Runs ~
+  `<C-c><C-c>C`  compile-commands  `:LvimLang compile-commands`
+  `<C-c><C-c>n`  configure         `:LvimLang configure`
+  `<C-c><C-c>s`  switch-header     `:LvimLang switch-header`
+  `<C-c><C-c>S`  symbol-info       `:LvimLang symbol-info`
+
+objcpp ~                                             *lvim-config-keys-objcpp*
+
+  Chord          Action            Runs ~
+  `<C-c><C-c>C`  compile-commands  `:LvimLang compile-commands`
+  `<C-c><C-c>n`  configure         `:LvimLang configure`
+  `<C-c><C-c>s`  switch-header     `:LvimLang switch-header`
+  `<C-c><C-c>S`  symbol-info       `:LvimLang symbol-info`
+
+ocaml ~                                               *lvim-config-keys-ocaml*
+
+  `<C-c><C-c>e`
+      Action: exec
+      Runs: `:LvimLang exec`
+  `<C-c><C-c>m`
+      Action: dune build @fmt --auto-promote (ocamlformat)
+      Runs: `:LvimLang fmt`
+  `<C-c><C-c>u`
+      Action: dune utop [dir]
+      Runs: `:LvimLang utop`
+
+ocaml.interface ~                           *lvim-config-keys-ocaml-interface*
+
+  `<C-c><C-c>e`
+      Action: exec
+      Runs: `:LvimLang exec`
+  `<C-c><C-c>m`
+      Action: dune build @fmt --auto-promote (ocamlformat)
+      Runs: `:LvimLang fmt`
+  `<C-c><C-c>u`
+      Action: dune utop [dir]
+      Runs: `:LvimLang utop`
+
+ocamllex ~                                         *lvim-config-keys-ocamllex*
+
+  `<C-c><C-c>e`
+      Action: exec
+      Runs: `:LvimLang exec`
+  `<C-c><C-c>m`
+      Action: dune build @fmt --auto-promote (ocamlformat)
+      Runs: `:LvimLang fmt`
+  `<C-c><C-c>u`
+      Action: dune utop [dir]
+      Runs: `:LvimLang utop`
+
+php ~                                                   *lvim-config-keys-php*
+
+  Chord          Action                     Runs ~
+  `<C-c><C-c>a`  phpstan analyse            `:LvimLang analyse`
+  `<C-c><C-c>C`  php-cs-fixer fix           `:LvimLang cs-fix`
+  `<C-c><C-c>R`  composer remove <package>  `:LvimLang remove`
+  `<C-c><C-c>q`  require                    `:LvimLang require`
+  `<C-c><C-c>s`  php -S host:port           `:LvimLang serve`
+
+plaintex ~                                         *lvim-config-keys-plaintex*
+
+  Chord          Action      Runs ~
+  `<C-c><C-c>C`  latexmk -c  `:LvimLang clean`
+
+plsql ~                                               *lvim-config-keys-plsql*
+
+  Chord          Action                Runs ~
+  `<C-c><C-c>l`  sqlfluff lint <file>  `:LvimLang lint`
+
+proto ~                                               *lvim-config-keys-proto*
+
+  Chord          Action        Runs ~
+  `<C-c><C-c>g`  buf generate  `:LvimLang generate`
+  `<C-c><C-c>l`  buf lint      `:LvimLang lint`
+
+python ~                                             *lvim-config-keys-python*
+
+  Chord          Action                     Runs ~
+  `<C-c><C-c>a`  add <package…>             `:LvimLang add`
+  `<C-c><C-c>C`  python -m compileall       `:LvimLang check`
+  `<C-c><C-c>g`  coverage [clear]           `:LvimLang coverage`
+  `<C-c><C-c>R`  remove <package…>          `:LvimLang remove`
+  `<C-c><C-c>n`  python -m <module> [args]  `:LvimLang run-module`
+  `<C-c><C-c>s`  stub <import>              `:LvimLang stub`
+  `<C-c><C-c>u`  unittest                   `:LvimLang unittest`
+  `<C-c><C-c>U`  update [package…]          `:LvimLang update`
+  `<C-c><C-c>v`  venv [create [name]]       `:LvimLang venv`
+
+ruby ~                                                 *lvim-config-keys-ruby*
+
+  Chord          Action                          Runs ~
+  `<C-c><C-c>a`  bundle add <gem> [--version …]  `:LvimLang add`
+  `<C-c><C-c>R`  rake                            `:LvimLang rake`
+  `<C-c><C-c>m`  bundle remove <gem…>            `:LvimLang remove`
+  `<C-c><C-c>B`  rubocop [args]                  `:LvimLang rubocop`
+  `<C-c><C-c>x`  rubocop -A [args]               `:LvimLang rubocop-fix`
+  `<C-c><C-c>u`  bundle update [gem…]            `:LvimLang update`
+
+rust ~                                                 *lvim-config-keys-rust*
+
+  `<C-c><C-c>a`
+      Action: cargo add <crate[@version]> [--features …]
+      Runs: `:LvimLang add`
+  `<C-c><C-c>C`
+      Action: cargo check [args]
+      Runs: `:LvimLang check`
+  `<C-c><C-c>l`
+      Action: cargo clippy [args]
+      Runs: `:LvimLang clippy`
+  `<C-c><C-c>e`
+      Action: expand [item]
+      Runs: `:LvimLang expand`
+  `<C-c><C-c>m`
+      Action: cargo fmt [args]
+      Runs: `:LvimLang fmt`
+  `<C-c><C-c>n`
+      Action: cargo nextest run [args]
+      Runs: `:LvimLang nextest`
+  `<C-c><C-c>R`
+      Action: cargo remove <crate…>
+      Runs: `:LvimLang remove`
+  `<C-c><C-c>u`
+      Action: cargo update [crate]
+      Runs: `:LvimLang update`
+
+sh ~                                                     *lvim-config-keys-sh*
+
+  Chord          Action             Runs ~
+  `<C-c><C-c>C`  shellcheck <file>  `:LvimLang check`
+
+sql ~                                                   *lvim-config-keys-sql*
+
+  Chord          Action                Runs ~
+  `<C-c><C-c>l`  sqlfluff lint <file>  `:LvimLang lint`
+
+svelte ~                                             *lvim-config-keys-svelte*
+
+  Chord          Action       Runs ~
+  `<C-c><C-c>v`  npm run dev  `:LvimLang dev`
+
+swift ~                                               *lvim-config-keys-swift*
+
+  Chord          Action                      Runs ~
+  `<C-c><C-c>C`  swift package clean [args]  `:LvimLang clean`
+  `<C-c><C-c>m`  swiftformat [args]          `:LvimLang fmt`
+  `<C-c><C-c>u`  swift package update        `:LvimLang update`
+
+terraform ~                                       *lvim-config-keys-terraform*
+
+  Chord          Action              Runs ~
+  `<C-c><C-c>P`  terraform plan      `:LvimLang plan`
+  `<C-c><C-c>v`  terraform validate  `:LvimLang validate`
+
+tex ~                                                   *lvim-config-keys-tex*
+
+  Chord          Action      Runs ~
+  `<C-c><C-c>C`  latexmk -c  `:LvimLang clean`
+
+tf ~                                                     *lvim-config-keys-tf*
+
+  Chord          Action              Runs ~
+  `<C-c><C-c>P`  terraform plan      `:LvimLang plan`
+  `<C-c><C-c>v`  terraform validate  `:LvimLang validate`
+
+twig ~                                                 *lvim-config-keys-twig*
+
+  Chord          Action         Runs ~
+  `<C-c><C-c>l`  djlint <file>  `:LvimLang lint`
+
+typescript ~                                     *lvim-config-keys-typescript*
+
+  `<C-c><C-c>a`
+      Action: add <package…>
+      Runs: `:LvimLang add`
+  `<C-c><C-c>C`
+      Action: coverage [clear]
+      Runs: `:LvimLang coverage`
+  `<C-c><C-c>v`
+      Action: run the `dev` script
+      Runs: `:LvimLang dev`
+  `<C-c><C-c>i`
+      Action: install
+      Runs: `:LvimLang install`
+  `<C-c><C-c>R`
+      Action: remove <package…>
+      Runs: `:LvimLang remove`
+  `<C-c><C-c>s`
+      Action: script [name]
+      Runs: `:LvimLang script`
+  `<C-c><C-c>T`
+      Action: emit .d.ts declarations (tsc --declaration)
+      Runs: `:LvimLang types`
+  `<C-c><C-c>u`
+      Action: update [package…]
+      Runs: `:LvimLang update`
+
+typescriptreact ~                           *lvim-config-keys-typescriptreact*
+
+  `<C-c><C-c>a`
+      Action: add <package…>
+      Runs: `:LvimLang add`
+  `<C-c><C-c>C`
+      Action: coverage [clear]
+      Runs: `:LvimLang coverage`
+  `<C-c><C-c>v`
+      Action: run the `dev` script
+      Runs: `:LvimLang dev`
+  `<C-c><C-c>i`
+      Action: install
+      Runs: `:LvimLang install`
+  `<C-c><C-c>R`
+      Action: remove <package…>
+      Runs: `:LvimLang remove`
+  `<C-c><C-c>s`
+      Action: script [name]
+      Runs: `:LvimLang script`
+  `<C-c><C-c>T`
+      Action: emit .d.ts declarations (tsc --declaration)
+      Runs: `:LvimLang types`
+  `<C-c><C-c>u`
+      Action: update [package…]
+      Runs: `:LvimLang update`
+
+typst ~                                               *lvim-config-keys-typst*
+
+  Chord          Action               Runs ~
+  `<C-c><C-c>w`  typst watch ${file}  `:LvimLang watch`
+
+unison ~                                             *lvim-config-keys-unison*
+
+  Chord          Action                Runs ~
+  `<C-c><C-c>R`  run-file [main]       `:LvimLang run-file`
+  `<C-c><C-c>T`  transcript [file.md]  `:LvimLang transcript`
+
+vue ~                                                   *lvim-config-keys-vue*
+
+  Chord          Action       Runs ~
+  `<C-c><C-c>v`  npm run dev  `:LvimLang dev`
+
+yaml.ansible ~                                 *lvim-config-keys-yaml-ansible*
+
+  Chord          Action        Runs ~
+  `<C-c><C-c>l`  ansible-lint  `:LvimLang lint`
+
+zig ~                                                   *lvim-config-keys-zig*
+
+  Chord          Action                       Runs ~
+  `<C-c><C-c>h`  zig fetch --save <url|path>  `:LvimLang fetch`
+  `<C-c><C-c>m`  zig fmt [path]               `:LvimLang fmt`
+
+zir ~                                                   *lvim-config-keys-zir*
+
+  Chord          Action                       Runs ~
+  `<C-c><C-c>h`  zig fetch --save <url|path>  `:LvimLang fetch`
+  `<C-c><C-c>m`  zig fmt [path]               `:LvimLang fmt`
+
+------------------------------------------------------------------------------
+KEYS A PLUGIN OWNS                       *lvim-config-keys-keys-a-plugin-owns*
+
+Three sets stay with their plugin, because they call its API directly rather
+than a command:
+
+  `<C-h>` `<C-j>` `<C-k>` `<C-l>`
+      Plugin: lvim-winnav
+      What they do: focus that direction; at the edge it hands off to the
+      multiplexer, and DOWN enters the message zone first
+  `<C-Up>` `<C-Down>` `<C-Left>` `<C-Right>`
+      Plugin: lvim-winnav
+      What they do: resize the current window
+  `<A-1>` … `<A-0>`
+      Plugin: lvim-dap
+      What they do: the debugger's stepping row
+  `<C-c>1` … `<C-c>9`
+      Plugin: lvim-term
+      What they do: jump to terminal n (generated from the configured count)
+
+Every panel also has its own buffer-local keys — press `?` or `g?` inside it,
+or read that plugin's `:help`.
+
+------------------------------------------------------------------------------
+OVERRIDING                                       *lvim-config-keys-overriding*
+
+>lua
+    -- lua/keys/user/init.lua — merged over the base manifest
+    return {
+        global = {
+            normal = {
+                { "<Leader>zz", "<Cmd>LvimGit status<CR>", "Git: status" },
+            },
+        },
+    }
+<
+
+To rebind a key inside a plugin (its panel keys), use the `plugins` section —
+it is forwarded into that plugin's own `setup(opts.keys)`:
+
+>lua
+    -- lua/keys/base/plugins.lua (or the user layer)
+    return {
+        ["lvim-files"] = { open_split = "s", open_vsplit = "v" },
+    }
+<
+
+==============================================================================
+4. PLUGINS                                               *lvim-config-plugins*
+
+Every plugin the configuration loads, what it is, and when it loads. Each one
+documents itself in its own repository and its own `:help` — this is the map,
+not the manual. The live view is `:LvimInstaller` (installed / pinned /
+outdated per plugin).
+
+------------------------------------------------------------------------------
+HOW LOADING WORKS                      *lvim-config-plugins-how-loading-works*
+
+There is no external plugin manager. `lvim-pack` reads the spec in
+`lua/modules/base/init.lua`, resolves dependencies, applies the pins from the
+active snapshot and then loads in two waves:
+
+  - at startup, highest `priority` first — for anything that has to be
+    listening before the first keystroke (a decoration provider, the theme,
+    the chrome);
+  - on a trigger — `event` (`VeryLazy`, `LspAttach`, …), `ft`, `cmd` or
+    `keys`. A command trigger installs a stub, so `:LvimTerm` works before
+    lvim-term has ever been loaded.
+
+A plugin listed as loading on a command is not idle: its keymaps in the
+manifest call that command, so the first keystroke pulls it in. What each
+one's command actually does is in |lvim-config-commands|; its keys are in
+|lvim-config-keys|.
+
+------------------------------------------------------------------------------
+FOUNDATION                                    *lvim-config-plugins-foundation*
+
+What the distribution stands on: the loader, the data hub, the shared base.
+Every one of these is loaded at startup — nothing else can wait for them.
+
+  lvim-pack
+      What it is: The loader over Neovim's `vim.pack`: dependencies, version
+      pins, eager order, the lazy triggers, the build hooks.
+      Loads: bootstrapped in `init.lua`
+  lvim-pkg
+      What it is: The data and operations hub for everything installable —
+      packages, treesitter parsers, plugins, snapshots.
+      Loads: startup
+  lvim-installer
+      What it is: The install UI: the first-start progress panel and the
+      package browser.
+      Loads: startup
+  lvim-nvim
+      What it is: The umbrella that forwards one option table to every plugin
+      in a dependency-safe order.
+      Loads: startup
+  lvim-utils
+      What it is: The shared base — palette, highlight factory, cursor
+      manager, store, dock geometry, merge.
+      Loads: startup · priority 100
+  lvim-common
+      What it is: Small editor quality-of-life modules (the universal `gx`
+      opener among them).
+      Loads: startup
+  lvim-fuzzy
+      What it is: The native fuzzy matcher the picker and the completion rank
+      through; falls back to a pure-Lua twin. (has a build step)
+      Loads: startup
+  lvim-icons
+      What it is: The icon provider and its highlight groups.
+      Loads: startup · priority 100
+  lvim-colorscheme
+      What it is: The theme engine — every family in soft / dark / darker /
+      light, switched live.
+      Loads: startup · priority 100
+  sqlite.lua <https://github.com/kkharji/sqlite.lua>
+      What it is: The one third-party runtime library the set requires: the
+      storage behind the panels that keep real relational data.
+      Loads: startup · priority 900
+
+------------------------------------------------------------------------------
+INTERFACE                                      *lvim-config-plugins-interface*
+
+Everything drawn on screen that is not the text you are editing.
+
+  lvim-ui
+      What it is: The floating UI toolkit: the surface/frame chassis and the
+      select / tabs / input / info presenters.
+      Loads: startup
+  lvim-hud
+      What it is: The chrome — statusline, winbar, tabline, statuscolumn,
+      cmdline and messages.
+      Loads: startup
+  lvim-msgarea
+      What it is: The docked message zone, a minibuffer-style area at the
+      bottom of the screen.
+      Loads: startup
+  lvim-dashboard
+      What it is: The start screen.
+      Loads: startup
+  lvim-picker
+      What it is: The finders — files, grep, buffers, git, LSP locations —
+      over fzf or its own list.
+      Loads: startup
+  lvim-files
+      What it is: The file manager: a tree side panel and an editable
+      directory buffer over one filesystem model.
+      Loads: startup
+  lvim-commander
+      What it is: The two-panel file commander, the counterpart of the
+      terminal `lvc`: marks, trash, archives, remotes, devices, git state,
+      previews. (builds its helper programs on first use)
+      Loads: `:LvimCommander`
+  lvim-term
+      What it is: Named, toggleable terminals with a tab bar.
+      Loads: `:LvimTerm`
+  lvim-shell
+      What it is: TUI programs in a themed float, with presets for the common
+      ones.
+      Loads: `:LvimShell`
+  lvim-image
+      What it is: Images inside the editor, across the terminal graphics
+      protocols.
+      Loads: startup
+  lvim-winpick
+      What it is: Label a window and jump to it.
+      Loads: `:LvimWinPick`
+  lvim-winmove
+      What it is: Move and swap windows within a tab.
+      Loads: `:LvimWinMove`
+  lvim-winnav
+      What it is: Directional window navigation and resizing, handing off to
+      the multiplexer at the edge of the layout.
+      Loads: startup
+  lvim-keys-helper
+      What it is: The key-hint panel and the cheatsheet, built from the keymap
+      manifest.
+      Loads: startup
+  lvim-indent
+      What it is: Indent guides through blank lines, and the enclosing-scope
+      guide.
+      Loads: startup
+  lvim-context
+      What it is: The sticky header of the scopes that have scrolled off the
+      top.
+      Loads: startup
+  lvim-control-center
+      What it is: The settings panel, persisted across restarts.
+      Loads: startup
+
+------------------------------------------------------------------------------
+EDITING                                          *lvim-config-plugins-editing*
+
+The verbs — what you do to a buffer.
+
+  lvim-space
+      What it is: Projects, workspaces, tabs and the files inside them.
+      Loads: startup
+  lvim-vault
+      What it is: Marks, jumps and a persistent macro bank in one panel.
+      Loads: `:LvimVault`
+  lvim-undo
+      What it is: The branching undo history as a timeline, with named
+      checkpoints.
+      Loads: `VeryLazy`
+  lvim-buf-history
+      What it is: Per-window buffer history, browser-style back and forward.
+      Loads: `VeryLazy`
+  lvim-search
+      What it is: A counter beside every visible match, with the nearest one
+      painted above `hlsearch`.
+      Loads: startup
+  lvim-replace
+      What it is: Project-wide find and replace with per-result marking.
+      Loads: `:LvimReplace`
+  lvim-qf-loc
+      What it is: The quickfix / location workflow: preview, editable list,
+      context, browser.
+      Loads: `VeryLazy`
+  lvim-jump
+      What it is: Label motions — enhanced `f`/`t`, live-search jump,
+      treesitter targets.
+      Loads: `VeryLazy`
+  lvim-move
+      What it is: Move lines and selections in any direction.
+      Loads: `VeryLazy`
+  lvim-comment
+      What it is: Line and block commenting, commentstring resolved per
+      position.
+      Loads: `VeryLazy`
+  lvim-pairs
+      What it is: Autopairs, surround and autotag over one shared pair table.
+      Loads: startup
+  lvim-cycle
+      What it is: Smart increment / decrement — numbers, dates, booleans,
+      operators.
+      Loads: `VeryLazy`
+  lvim-table
+      What it is: Table mode: realign as you type, row and column operations,
+      formulas.
+      Loads: `:LvimTable`
+  lvim-color-picker
+      What it is: A slider picker, a converter and an inline highlighter.
+      Loads: `:LvimColorPicker`, its keys
+  lvim-render
+      What it is: In-buffer rendering of markdown, typst, org and latex.
+      Loads: a matching filetype
+  lvim-ansi
+      What it is: Terminal colour in a buffer — painted from a `.spans`
+      sidecar or from the escapes themselves, with the text left plain.
+      Loads: startup
+  lvim-hex
+      What it is: A hex editor: any file as bytes, edited in place with undo,
+      search, replace, a value inspector and a bar of the mode, position and
+      selection.
+      Loads: `:LvimHex`
+  lvim-linguistics
+      What it is: Per-mode keyboard layout and spelling.
+      Loads: `VeryLazy`
+  lvim-calendar
+      What it is: Calendar and agenda with pluggable day sources.
+      Loads: `:LvimCalendar`
+  lvim-snippets
+      What it is: The snippet engine and its collections.
+      Loads: startup
+  lvim-cmp
+      What it is: The completion engine, ranked through lvim-fuzzy.
+      Loads: startup
+
+------------------------------------------------------------------------------
+LANGUAGES, TOOLS AND DATA       *lvim-config-plugins-languages-tools-and-data*
+
+Everything that knows what a language, a project or a service is.
+
+  lvim-lang
+      What it is: The per-language providers: servers, project roots, run /
+      test / debug / SDK behaviour. See |lvim-config-languages|.
+      Loads: a matching filetype
+  lvim-ls
+      What it is: The language-server core — server configs, EFM tools, the
+      attach lifecycle.
+      Loads: startup
+  lvim-lsp
+      What it is: The LSP surface: diagnostics, outline, peek, hover, code
+      actions.
+      Loads: startup
+  lvim-ts
+      What it is: The treesitter runtime over Neovim's own, with parser
+      installation.
+      Loads: startup
+  lvim-breadcrumbs
+      What it is: The symbol path to the cursor.
+      Loads: `LspAttach`
+  lvim-dap
+      What it is: The debug client.
+      Loads: `VeryLazy`
+  lvim-dap-view
+      What it is: The debugger panels — watches, scopes, stack, breakpoints,
+      REPL.
+      Loads: `VeryLazy`
+  lvim-test
+      What it is: A granular test runner with treesitter discovery and
+      streaming results.
+      Loads: a matching filetype, `:LvimTest`
+  lvim-build
+      What it is: Build / run / test / lint recipes detected per project and
+      per file.
+      Loads: `:LvimBuild`
+  lvim-tasks
+      What it is: The task runner panel, with live output and history.
+      Loads: `:LvimTasks`
+  lvim-tex
+      What it is: LaTeX as a build pipeline — compile, log-as-diagnostics,
+      viewer, SyncTeX both ways.
+      Loads: a matching filetype
+  lvim-git
+      What it is: The full git client — status, diff, log, blame, refs, and jj
+      alongside it.
+      Loads: startup
+  lvim-forge
+      What it is: Pull requests, issues and reviews from inside the editor.
+      Loads: `:LvimForge`
+  lvim-db
+      What it is: The database client — connections, results, notes.
+      Loads: `:LvimDb`
+  lvim-rest
+      What it is: The REST client — `.http` documents, environments, chaining.
+      Loads: a matching filetype, `:LvimRest`
+  lvim-preview
+      What it is: Live browser preview with hot reload, served by its own
+      pure-Lua server.
+      Loads: `:LvimPreview`
+  lvim-remote
+      What it is: Project file transfer over ssh / rsync.
+      Loads: `:LvimRemote`
+  lvim-keyring
+      What it is: The encrypted secrets wallet the others ask for credentials.
+      Loads: `VeryLazy`
+  lvim-dependencies
+      What it is: Project dependency management across package managers.
+      Loads: `VeryLazy`
+
+------------------------------------------------------------------------------
+DEPENDENCIES                                *lvim-config-plugins-dependencies*
+
+What each plugin takes from other plugins as a hard dependency. Every plugin
+states it itself, in its `lua/<module>/pack.lua` (`requires`); the loader
+reads that, installs those and loads them first. The configuration repeats
+none of it, so this table is only the overview. What a plugin merely uses when
+it is there (`optional` in the same file) is not listed.
+
+  lvim-ansi
+      lvim-utils
+  lvim-breadcrumbs
+      lvim-utils
+  lvim-buf-history
+      lvim-utils
+  lvim-build
+      lvim-tasks, lvim-ui, lvim-utils
+  lvim-calendar
+      lvim-ui, lvim-utils
+  lvim-cmp
+      lvim-fuzzy, lvim-ui, lvim-utils
+  lvim-color-picker
+      lvim-ui, lvim-utils
+  lvim-colorscheme
+      lvim-ui, lvim-utils
+  lvim-commander
+      lvim-picker, lvim-ui, lvim-utils
+  lvim-comment
+      lvim-utils
+  lvim-common
+      lvim-ui, lvim-utils
+  lvim-context
+      lvim-ts, lvim-ui, lvim-utils
+  lvim-control-center
+      lvim-ui, lvim-utils, sqlite.lua <https://github.com/kkharji/sqlite.lua>
+  lvim-cycle
+      lvim-utils
+  lvim-dap
+      lvim-utils
+  lvim-dap-view
+      lvim-dap, lvim-ui, lvim-utils
+  lvim-dashboard
+      lvim-utils
+  lvim-db
+      lvim-cmp, lvim-ui, lvim-utils
+  lvim-dependencies
+      lvim-ui, lvim-utils
+  lvim-files
+      lvim-common, lvim-ui, lvim-utils
+  lvim-forge
+      lvim-git, lvim-ui, lvim-utils, sqlite.lua
+      <https://github.com/kkharji/sqlite.lua>
+  lvim-fuzzy
+      lvim-utils
+  lvim-git
+      lvim-keyring, lvim-ui, lvim-utils
+  lvim-hex
+      lvim-utils
+  lvim-hud
+      lvim-ui, lvim-utils
+  lvim-icons
+      lvim-utils
+  lvim-image
+      lvim-ui, lvim-utils
+  lvim-indent
+      lvim-utils
+  lvim-installer
+      lvim-pkg, lvim-ts, lvim-ui, lvim-utils
+  lvim-jump
+      lvim-utils
+  lvim-keyring
+      lvim-ui, lvim-utils
+  lvim-keys-helper
+      lvim-utils
+  lvim-lang
+      lvim-lsp, lvim-ui, lvim-utils
+  lvim-linguistics
+      lvim-ui, lvim-utils
+  lvim-ls
+      lvim-utils
+  lvim-lsp
+      lvim-ls, lvim-picker, lvim-ui, lvim-utils
+  lvim-move
+      lvim-utils
+  lvim-msgarea
+      lvim-hud, lvim-picker, lvim-ui, lvim-utils
+  lvim-pairs
+      lvim-utils
+  lvim-picker
+      lvim-fuzzy, lvim-ui, lvim-utils
+  lvim-pkg
+      lvim-utils
+  lvim-preview
+      lvim-ui, lvim-utils
+  lvim-qf-loc
+      lvim-ui, lvim-utils
+  lvim-remote
+      lvim-ui, lvim-utils
+  lvim-render
+      lvim-ts, lvim-ui, lvim-utils
+  lvim-replace
+      lvim-ui, lvim-utils
+  lvim-rest
+      lvim-ui, lvim-utils
+  lvim-search
+      lvim-utils
+  lvim-shell
+      lvim-ui, lvim-utils
+  lvim-snippets
+      lvim-utils
+  lvim-space
+      lvim-picker, lvim-ui, lvim-utils, sqlite.lua
+      <https://github.com/kkharji/sqlite.lua>
+  lvim-table
+      lvim-utils
+  lvim-tasks
+      lvim-ui, lvim-utils
+  lvim-term
+      lvim-ui, lvim-utils
+  lvim-test
+      lvim-tasks, lvim-ts, lvim-ui, lvim-utils
+  lvim-tex
+      lvim-preview, lvim-snippets, lvim-ts, lvim-ui, lvim-utils
+  lvim-ts
+      lvim-pkg, lvim-utils
+  lvim-ui
+      lvim-utils
+  lvim-undo
+      lvim-ui, lvim-utils
+  lvim-utils
+      lvim-colorscheme, lvim-icons, lvim-msgarea, lvim-ui, sqlite.lua
+      <https://github.com/kkharji/sqlite.lua>
+  lvim-vault
+      lvim-ui, lvim-utils, sqlite.lua <https://github.com/kkharji/sqlite.lua>
+  lvim-winmove
+      lvim-utils, lvim-winpick
+  lvim-winnav
+      lvim-ui, lvim-utils, lvim-winmove
+  lvim-winpick
+      lvim-utils
+
+------------------------------------------------------------------------------
+HELPER PROGRAMS                          *lvim-config-plugins-helper-programs*
+
+`lvim-commander` (and the `lvim-picker` menus it opens) lean on a few small
+Rust programs. They are not plugins and `lvim-pack` does not manage them: they
+are built from source, once, and nothing has to be installed first except
+`git` and `cargo`. Without them the rest of the configuration is unaffected.
+
+  `lvim-commander-host`
+      From: lvim-fuzzy-commander-core
+      What it does: The filesystem side of the commander: listing, sorting,
+      copy / move / delete, the trash, archives. The same crate backs the
+      terminal `lvc`, so both behave alike.
+  `lvim-plugin`
+      From: lvim-fuzzy-plugin
+      What it does: The plugin host: starts a plugin program, speaks JSON
+      lines to it. Neovim talks to it through `lvim-utils.pluginhost`.
+  `lvim-fuzzy-plugin-git`
+      From: lvim-fuzzy-plugin-git
+      What it does: The git marks column and the git bar (branch, ahead /
+      behind, counts), also for a previewed folder; tags, submodules, move.
+  `lvim-fuzzy-plugin-remote`
+      From: lvim-fuzzy-plugin-remote
+      What it does: Remote locations (ssh): add, edit, delete, connect.
+  `lvim-fuzzy-plugin-devices`
+      From: lvim-fuzzy-plugin-devices
+      What it does: The devices menu: mount, unmount, open.
+  `lvim-fuzzy-plugin-preview`
+      From: lvim-fuzzy-plugin-preview
+      What it does: Previews for files the commander cannot show as text.
+  `lvim-fuzzy-plugin-open`
+      From: lvim-fuzzy-plugin-open
+      What it does: "Open with": the program for a file type.
+
+How they are resolved.
+
+  - Every crate depends on the others through `git` dependencies on
+    `github.com/lvim-tech/…`, so a lone clone builds without any sibling
+    folder. A developer with all repositories side by side adds a `[patch]` in
+    a `.cargo/config.toml` above them and builds against the local checkouts
+    instead.
+  - One bootstrap script, `lvim-fuzzy-plugin/scripts/bootstrap.sh`, fetches,
+    builds and installs a chosen set of parts (`commander-host host git remote
+    devices preview open`; `cli` adds `lvim-fuzzy-cli`, which takes minutes).
+    It uses a sibling checkout when there is one, otherwise clones into
+    `~/.local/share/lvim-tech/src`. Programs go to
+    `${XDG_BIN_HOME:-~/.local/bin}`; each plugin's `plugin.toml` to
+    `~/.config/lvim-plugins/<name>/`.
+  - From Neovim: the first `:LvimCommander` builds what is missing,
+    `:LvimCommanderInstall` does it on demand, and a `build = "sh
+    scripts/install.sh"` hook (present in `lvim-commander` and `lvim-picker`)
+    does it from `lvim-pack`. Programs are looked up on `PATH` and in
+    `~/.local/bin` (`lvim-utils.pluginhost.which`), so a Neovim started from a
+    launcher still finds them. `:checkhealth lvim-commander` and `:checkhealth
+    lvim-picker` say what is missing.
+  - From the terminal: `scripts/install.sh` of `lvc` and `lfz` fetches the
+    same host and plugins. The terminal tools need none of the Neovim plugins,
+    and the Neovim plugins need neither `lvc` nor `lfz`.
+
+What the latest versions of the plugins expect from each other.
+
+  lvim-commander
+      Needs from: lvim-ui
+      For: The surface chassis (header tabs, panels, bars, footer);
+      `close_keys = {}` so that `q` and `<Esc>` are the commander's own keys.
+  lvim-commander
+      Needs from: lvim-utils
+      For: `pluginhost` (client of `lvim-plugin`, `which`, keepalive handling)
+      and the highlight factory for the palette-coloured bars.
+  lvim-commander
+      Needs from: lvim-picker
+      For: The menus opened by plugin instructions (devices, remotes): the
+      `hints`, `placeholder` and `start_in_list` options, `layout = "float"`.
+  lvim-calendar
+      Needs from: lvim-ui
+      For: The `moves` flag on a keymap, which lets the day cursor keep `j` /
+      `k` (otherwise lvim-ui refuses a keymap on the navigation keys).
+  lvim-picker
+      Needs from: lvim-utils
+      For: `pluginhost.which` for the engine lookup and the
+      `LvimUiPickerPrompt` highlight.
+
+The pins in `.snapshots/default` are a consistent set: updating one of
+lvim-ui, lvim-utils, lvim-picker or lvim-commander on its own may break the
+others.
+
+------------------------------------------------------------------------------
+THIRD PARTY                                  *lvim-config-plugins-third-party*
+
+One entry in the whole spec is not `lvim-tech`'s own: `sqlite.lua`, a runtime
+library (not a plugin) that backs the panels keeping real relational data —
+vault macros, control-center settings, lvim-space projects, the database
+client, build and task history.
+
+==============================================================================
+5. LANGUAGES                                           *lvim-config-languages*
+
+Languages are owned by lvim-lang, not by a table in this repository. One
+provider declares everything about a language in one place — its language
+server(s), how the project root is found, the formatter and linter wiring,
+and, where such a thing genuinely exists, the debug adapter, the test runner
+and the build recipe. `lvim-lsp` attaches the servers those providers declare,
+and `lvim-pkg` installs the tools the first time they are needed.
+
+------------------------------------------------------------------------------
+THE MODEL                                    *lvim-config-languages-the-model*
+
+>
+    lvim-lang provider          declares: filetypes, root markers, servers, tools, run/build/test/debug
+          │
+          ├──► lvim-lsp / lvim-ls   attach the server, own diagnostics / outline / peek / code actions
+          ├──► lvim-pkg             install the server, the parser, the formatter, the linter, the adapter
+          ├──► lvim-dap             the debug adapter and its configurations
+          ├──► lvim-build           the build / run recipe
+          └──► lvim-test            the test adapter
+<
+
+Providers come in two shapes, registered identically:
+
+  - a directory per language for the ones with real toolchain behaviour — run,
+    test, debug, SDK management, dependency commands (Rust, Go, Dart, Python,
+    TypeScript, the C family, Java, …);
+  - a declarative data file for the ones that are "a language server and its
+    root markers".
+
+------------------------------------------------------------------------------
+ASKING THE EDITOR                    *lvim-config-languages-asking-the-editor*
+
+The live set is the authority — a list in a file ages, the editor does not.
+
+  `:LvimLang providers`
+      every registered provider and the filetypes it claims
+  `:LvimLang status`
+      what is active for this buffer — provider, servers, tools, toolchain
+  `:LvimLang toolchain`
+      the SDK / toolchain the provider resolved for this project
+  `:checkhealth lvim-lang`
+      the same, plus which of its tools are actually installed
+  `:LvimLsp info`
+      the attached clients, their capabilities and this buffer's diagnostics
+
+------------------------------------------------------------------------------
+                      *lvim-config-languages-installing-what-a-language-needs*
+INSTALLING WHAT A LANGUAGE NEEDS
+
+Opening a file whose tools are missing offers to install them — Space toggles
+an entry, Enter installs, `q` / `Esc` skips for five minutes. Nothing is
+installed behind your back, and nothing is downloaded until a buffer of that
+type is opened.
+
+`:LvimInstaller` is the same catalogue as a browser: LSP servers, debug
+adapters, linters, formatters, runtimes, compilers and treesitter parsers,
+each showing what is installed and what is available.
+
+------------------------------------------------------------------------------
+PER-PROJECT OVERRIDES            *lvim-config-languages-per-project-overrides*
+
+  `.lvim-lsp/config.lua`
+      LSP features for this project (`auto_format`, `inlay_hints`,
+      `code_lens`, …)
+  `.lvim-ls/servers/<name>.lua`
+      one server's settings for this project
+  `.lvim/lang/run.lua`
+      the active run configuration a provider's `run` uses
+  `nvim-dap.lua`
+      project-local debug adapters and configurations
+
+`:LvimLsp reattach` applies an LSP override immediately, without restarting.
+
+------------------------------------------------------------------------------
+GLOBAL LSP FEATURE FLAGS      *lvim-config-languages-global-lsp-feature-flags*
+
+Change them live from `:LvimControlCenter lsp`, or in code:
+
+>lua
+    -- this session only
+    require("lvim-lsp.state").config.features.auto_format = false
+
+    -- persisted across restarts
+    require("lvim-lsp.core.globals").save({ auto_format = false })
+<
+
+------------------------------------------------------------------------------
+THE PROVIDERS                            *lvim-config-languages-the-providers*
+
+92 providers, covering 150 filetypes and 94 distinct language servers. The
+last column is what the provider itself can do beyond editing — `run`,
+`build`, `test` and `debug` appear only where a real implementation exists,
+never as a stub to pad the table.
+
+  ada
+      Filetypes: `ada`
+      Language server(s): `ada-language-server`
+      Also provides: build, test
+  ansible
+      Filetypes: `yaml.ansible`, `ansible`
+      Language server(s): `ansible-language-server`
+      Also provides: —
+  assembly
+      Filetypes: `asm`, `nasm`
+      Language server(s): `asm-lsp`
+      Also provides: —
+  astro
+      Filetypes: `astro`
+      Language server(s): `astro-language-server`
+      Also provides: build
+  awk
+      Filetypes: `awk`
+      Language server(s): `awk-language-server`
+      Also provides: run
+  bash
+      Filetypes: `sh`, `bash`
+      Language server(s): `bash-language-server`
+      Also provides: run
+  cairo
+      Filetypes: `cairo`
+      Language server(s): `cairo-language-server`
+      Also provides: build, test
+  clojure
+      Filetypes: `clojure`, `edn`
+      Language server(s): `clojure-lsp`
+      Also provides: run, test
+  cmake
+      Filetypes: `cmake`
+      Language server(s): `cmake-language-server`
+      Also provides: build
+  cobol
+      Filetypes: `cobol`
+      Language server(s): `superbol`
+      Also provides: build
+  commonlisp
+      Filetypes: `lisp`
+      Language server(s): `cl-lsp`
+      Also provides: run, test
+  coq
+      Filetypes: `coq`
+      Language server(s): `coq-lsp`
+      Also provides: —
+  cpp
+      Filetypes: `c`, `cpp`, `objc`, `objcpp`
+      Language server(s): `clangd`
+      Also provides: run, build, test, debug
+  crystal
+      Filetypes: `crystal`
+      Language server(s): `crystalline`
+      Also provides: run, build, test
+  csharp
+      Filetypes: `cs`
+      Language server(s): `omnisharp`
+      Also provides: run, build, test, debug
+  css
+      Filetypes: `css`, `scss`, `less`, `sass`
+      Language server(s): `css-lsp`
+      Also provides: —
+  cue
+      Filetypes: `cue`
+      Language server(s): `cuelsp`
+      Also provides: —
+  d
+      Filetypes: `d`
+      Language server(s): `serve-d`
+      Also provides: run, build, test
+  dart
+      Filetypes: `dart`
+      Language server(s): `dart`
+      Also provides: run, build, test
+  dockerfile
+      Filetypes: `dockerfile`
+      Language server(s): `dockerfile-language-server`
+      Also provides: build
+  elixir
+      Filetypes: `elixir`, `eelixir`, `heex`
+      Language server(s): `elixir-ls`
+      Also provides: run, test, debug
+  elm
+      Filetypes: `elm`
+      Language server(s): `elm-language-server`
+      Also provides: build, test
+  erlang
+      Filetypes: `erlang`
+      Language server(s): `erlang-ls`
+      Also provides: test
+  fish
+      Filetypes: `fish`
+      Language server(s): `fish-lsp`
+      Also provides: run
+  fortran
+      Filetypes: `fortran`
+      Language server(s): `fortls`
+      Also provides: run, build, test
+  fsharp
+      Filetypes: `fsharp`
+      Language server(s): `fsautocomplete`
+      Also provides: run, build, test, debug
+  gdscript
+      Filetypes: `gdscript`
+      Language server(s): `gdscript`
+      Also provides: —
+  gleam
+      Filetypes: `gleam`
+      Language server(s): `gleam`
+      Also provides: run, build, test
+  glsl
+      Filetypes: `glsl`, `vert`, `frag`, `geom`, `comp`, `tesc`, `tese`
+      Language server(s): `glsl_analyzer`
+      Also provides: —
+  go
+      Filetypes: `go`, `gomod`, `gowork`, `gotmpl`
+      Language server(s): `gopls`
+      Also provides: run, build, test, debug
+  grain
+      Filetypes: `grain`
+      Language server(s): `grain`
+      Also provides: run, build
+  graphql
+      Filetypes: `graphql`, `gql`
+      Language server(s): `graphql`
+      Also provides: —
+  groovy
+      Filetypes: `groovy`
+      Language server(s): `groovy-language-server`
+      Also provides: run, build, test
+  hare
+      Filetypes: `hare`
+      Language server(s): `hare-lsp`
+      Also provides: run, build, test
+  haskell
+      Filetypes: `haskell`, `lhaskell`
+      Language server(s): `haskell-language-server`
+      Also provides: run, build, test, debug
+  helm
+      Filetypes: `helm`
+      Language server(s): `helm-ls`
+      Also provides: —
+  html
+      Filetypes: `html`
+      Language server(s): `html-lsp`
+      Also provides: —
+  java
+      Filetypes: `java`
+      Language server(s): `jdtls`
+      Also provides: run, build, test, debug
+  json
+      Filetypes: `json`, `jsonc`, `json5`
+      Language server(s): `json-lsp`
+      Also provides: —
+  jsonnet
+      Filetypes: `jsonnet`, `libsonnet`
+      Language server(s): `jsonnet-language-server`
+      Also provides: run
+  julia
+      Filetypes: `julia`
+      Language server(s): `julia-lsp`
+      Also provides: run, test
+  kotlin
+      Filetypes: `kotlin`
+      Language server(s): `kotlin-language-server`
+      Also provides: run, build, test, debug
+  latex
+      Filetypes: `tex`, `plaintex`, `bib`
+      Language server(s): `texlab`
+      Also provides: build
+  lean
+      Filetypes: `lean`
+      Language server(s): `leanls`
+      Also provides: build
+  lua
+      Filetypes: `lua`
+      Language server(s): `lua-language-server`
+      Also provides: run, test
+  markdown
+      Filetypes: `markdown`, `markdown.mdx`, `mdx`
+      Language server(s): `marksman`
+      Also provides: —
+  matlab
+      Filetypes: `matlab`, `octave`
+      Language server(s): `matlab-language-server`
+      Also provides: run
+  move
+      Filetypes: `move`
+      Language server(s): `move-analyzer`
+      Also provides: build, test
+  nextflow
+      Filetypes: `nextflow`
+      Language server(s): `nextflow-language-server`
+      Also provides: run
+  nginx
+      Filetypes: `nginx`
+      Language server(s): `nginx-language-server`
+      Also provides: test
+  nim
+      Filetypes: `nim`, `nims`, `nimble`
+      Language server(s): `nimlangserver`
+      Also provides: run, build, test
+  nix
+      Filetypes: `nix`
+      Language server(s): `nil`
+      Also provides: build
+  nushell
+      Filetypes: `nu`
+      Language server(s): `nushell`
+      Also provides: run
+  ocaml
+      Filetypes: `ocaml`, `ocaml.interface`, `ocamllex`, `menhir`, `dune`
+      Language server(s): `ocaml-lsp`
+      Also provides: run, build, test, debug
+  odin
+      Filetypes: `odin`
+      Language server(s): `ols`
+      Also provides: run, build, test
+  pascal
+      Filetypes: `pascal`
+      Language server(s): `pasls`
+      Also provides: run, build
+  perl
+      Filetypes: `perl`
+      Language server(s): `perlnavigator`
+      Also provides: run, test
+  php
+      Filetypes: `php`
+      Language server(s): `intelephense`
+      Also provides: run, test, debug
+  powershell
+      Filetypes: `ps1`
+      Language server(s): `powershell-editor-services`
+      Also provides: —
+  prolog
+      Filetypes: `prolog`
+      Language server(s): `swipl-lsp`
+      Also provides: run
+  proto
+      Filetypes: `proto`
+      Language server(s): `protols`
+      Also provides: build
+  purescript
+      Filetypes: `purescript`
+      Language server(s): `purescript-language-server`
+      Also provides: build, test
+  python
+      Filetypes: `python`
+      Language server(s): `basedpyright`, `ruff`
+      Also provides: run, test, debug
+  r
+      Filetypes: `r`, `rmd`
+      Language server(s): `r-languageserver`
+      Also provides: run, test
+  racket
+      Filetypes: `racket`, `scheme`
+      Language server(s): `racket-langserver`
+      Also provides: run, build, test
+  rescript
+      Filetypes: `rescript`
+      Language server(s): `rescript-language-server`
+      Also provides: run, build
+  roc
+      Filetypes: `roc`
+      Language server(s): `roc_language_server`
+      Also provides: run, build, test
+  ruby
+      Filetypes: `ruby`, `eruby`
+      Language server(s): `ruby-lsp`
+      Also provides: run, test, debug
+  rust
+      Filetypes: `rust`
+      Language server(s): `rust-analyzer`
+      Also provides: run, build, test, debug
+  scala
+      Filetypes: `scala`, `sbt`
+      Language server(s): `metals`
+      Also provides: run, build, test, debug
+  solidity
+      Filetypes: `solidity`
+      Language server(s): `nomicfoundation-solidity-language-server`
+      Also provides: build, test
+  sql
+      Filetypes: `sql`, `mysql`, `plsql`
+      Language server(s): `sqls`
+      Also provides: —
+  starlark
+      Filetypes: `bzl`, `starlark`
+      Language server(s): `starpls`
+      Also provides: build, test
+  svelte
+      Filetypes: `svelte`
+      Language server(s): `svelte-language-server`
+      Also provides: build
+  swift
+      Filetypes: `swift`
+      Language server(s): `sourcekit-lsp`
+      Also provides: run, build, test, debug
+  systemverilog
+      Filetypes: `verilog`, `systemverilog`
+      Language server(s): `verible-verilog-ls`
+      Also provides: —
+  tcl
+      Filetypes: `tcl`
+      Language server(s): `tclsp`
+      Also provides: run
+  terraform
+      Filetypes: `terraform`, `hcl`, `tf`
+      Language server(s): `terraform-ls`
+      Also provides: —
+  toml
+      Filetypes: `toml`
+      Language server(s): `taplo`
+      Also provides: —
+  twig
+      Filetypes: `twig`
+      Language server(s): `twiggy`
+      Also provides: —
+  typescript
+      Filetypes: `typescript`, `typescriptreact`, `javascript`,
+      `javascriptreact`
+      Language server(s): `eslint`, `vtsls`
+      Also provides: run, build, test, debug
+  typst
+      Filetypes: `typst`
+      Language server(s): `tinymist`
+      Also provides: build
+  unison
+      Filetypes: `unison`
+      Language server(s): `unison`
+      Also provides: run
+  v
+      Filetypes: `vlang`, `v`
+      Language server(s): `v-analyzer`
+      Also provides: run, build, test
+  vala
+      Filetypes: `vala`
+      Language server(s): `vala-language-server`
+      Also provides: run, build
+  vhdl
+      Filetypes: `vhdl`
+      Language server(s): `rust_hdl`
+      Also provides: —
+  vim
+      Filetypes: `vim`
+      Language server(s): `vim-language-server`
+      Also provides: —
+  vue
+      Filetypes: `vue`
+      Language server(s): `vue-language-server`
+      Also provides: build
+  wgsl
+      Filetypes: `wgsl`
+      Language server(s): `wgsl-analyzer`
+      Also provides: —
+  xml
+      Filetypes: `xml`, `xsd`, `xsl`, `xslt`, `svg`
+      Language server(s): `lemminx`
+      Also provides: —
+  yaml
+      Filetypes: `yaml`, `yaml.docker-compose`, `yaml.gitlab`
+      Language server(s): `yaml-language-server`
+      Also provides: —
+  zig
+      Filetypes: `zig`, `zir`
+      Language server(s): `zls`
+      Also provides: run, build, test, debug
+
+------------------------------------------------------------------------------
+ADDING A LANGUAGE                    *lvim-config-languages-adding-a-language*
+
+A provider is the whole story — there is no second place to register it. Write
+a declarative data file when the language is "a server and its roots", or a
+directory provider when it has a toolchain worth driving. A language that also
+gets a build recipe and a test adapter needs the matching entries in
+lvim-build and lvim-test: three independent systems, kept consistent on
+purpose.
+
+ vim:tw=78:ts=8:noet:ft=help:norl:
