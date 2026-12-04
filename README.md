@@ -44,6 +44,9 @@ The detail lives in its own file — this page is the overview.
 | [docs/keys.md](docs/keys.md) | the whole keymap manifest, group by group |
 | [docs/commands.md](docs/commands.md) | every command and its subcommands |
 
+The same pages are inside the editor as `:help lvim.txt`. That file, `doc/lvim.txt`, is generated from
+them: after changing one, run `python3 scripts/gen_help.py`.
+
 ---
 
 ## Philosophy
@@ -166,6 +169,8 @@ alias lvim='NVIM_APPNAME=nvim-lvim nvim'
 │       │                     editor, languages, ui, version_control
 │       └── user/           ← your plugin additions/overrides  ← edit here
 ├── docs/                   ← commands, keys, languages, plugins (the long-form reference)
+├── doc/                    ← :help lvim.txt, generated from README.md + docs/
+├── scripts/                ← gen_help.py, which generates it
 ├── snippets/               ← custom/ (yours) + vendor/
 ├── assets/                 ← the image this README shows (the dashboard's own banner is
 │                             ASCII art, in lua/modules/base/configs/ui/logo.lua)

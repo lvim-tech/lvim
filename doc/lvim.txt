@@ -201,6 +201,8 @@ ARCHITECTURE                               *lvim-config-overview-architecture*
     │       │                     editor, languages, ui, version_control
     │       └── user/           ← your plugin additions/overrides  ← edit here
     ├── docs/                   ← commands, keys, languages, plugins (the long-form reference)
+    ├── doc/                    ← :help lvim.txt, generated from README.md + docs/
+    ├── scripts/                ← gen_help.py, which generates it
     ├── snippets/               ← custom/ (yours) + vendor/
     ├── assets/                 ← the image this README shows (the dashboard's own banner is
     │                             ASCII art, in lua/modules/base/configs/ui/logo.lua)
@@ -1430,8 +1432,8 @@ go ~                                                     *lvim-config-keys-go*
   `<C-c><C-c>s`  gotests                               `:LvimLang gotests`
   `<C-c><C-c>S`  gotestsum                             `:LvimLang gotestsum`
   `<C-c><C-c>i`  impl <receiver…> <interface>          `:LvimLang impl`
-  `<C-c><C-c>m`  mod tidy|download|verify|graph|why    `:LvimLang mod`
-  `<C-c><C-c>T`  tags <add|remove> [json|xml|…]        `:LvimLang tags`
+  `<C-c><C-c>m`  mod `tidy|download|verify|graph|why`  `:LvimLang mod`
+  `<C-c><C-c>T`  tags <add|remove> `[json|xml|…]`      `:LvimLang tags`
   `<C-c><C-c>v`  go vet ./... [args]                   `:LvimLang vet`
 
 gomod ~                                               *lvim-config-keys-gomod*
@@ -1443,8 +1445,8 @@ gomod ~                                               *lvim-config-keys-gomod*
   `<C-c><C-c>s`  gotests                               `:LvimLang gotests`
   `<C-c><C-c>S`  gotestsum                             `:LvimLang gotestsum`
   `<C-c><C-c>i`  impl <receiver…> <interface>          `:LvimLang impl`
-  `<C-c><C-c>m`  mod tidy|download|verify|graph|why    `:LvimLang mod`
-  `<C-c><C-c>T`  tags <add|remove> [json|xml|…]        `:LvimLang tags`
+  `<C-c><C-c>m`  mod `tidy|download|verify|graph|why`  `:LvimLang mod`
+  `<C-c><C-c>T`  tags <add|remove> `[json|xml|…]`      `:LvimLang tags`
   `<C-c><C-c>v`  go vet ./... [args]                   `:LvimLang vet`
 
 gotmpl ~                                             *lvim-config-keys-gotmpl*
@@ -1456,8 +1458,8 @@ gotmpl ~                                             *lvim-config-keys-gotmpl*
   `<C-c><C-c>s`  gotests                               `:LvimLang gotests`
   `<C-c><C-c>S`  gotestsum                             `:LvimLang gotestsum`
   `<C-c><C-c>i`  impl <receiver…> <interface>          `:LvimLang impl`
-  `<C-c><C-c>m`  mod tidy|download|verify|graph|why    `:LvimLang mod`
-  `<C-c><C-c>T`  tags <add|remove> [json|xml|…]        `:LvimLang tags`
+  `<C-c><C-c>m`  mod `tidy|download|verify|graph|why`  `:LvimLang mod`
+  `<C-c><C-c>T`  tags <add|remove> `[json|xml|…]`      `:LvimLang tags`
   `<C-c><C-c>v`  go vet ./... [args]                   `:LvimLang vet`
 
 gowork ~                                             *lvim-config-keys-gowork*
@@ -1469,8 +1471,8 @@ gowork ~                                             *lvim-config-keys-gowork*
   `<C-c><C-c>s`  gotests                               `:LvimLang gotests`
   `<C-c><C-c>S`  gotestsum                             `:LvimLang gotestsum`
   `<C-c><C-c>i`  impl <receiver…> <interface>          `:LvimLang impl`
-  `<C-c><C-c>m`  mod tidy|download|verify|graph|why    `:LvimLang mod`
-  `<C-c><C-c>T`  tags <add|remove> [json|xml|…]        `:LvimLang tags`
+  `<C-c><C-c>m`  mod `tidy|download|verify|graph|why`  `:LvimLang mod`
+  `<C-c><C-c>T`  tags <add|remove> `[json|xml|…]`      `:LvimLang tags`
   `<C-c><C-c>v`  go vet ./... [args]                   `:LvimLang vet`
 
 haskell ~                                           *lvim-config-keys-haskell*
