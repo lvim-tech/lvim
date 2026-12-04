@@ -36,8 +36,8 @@ last column.
       Measured: 65, all but one first-party
       Ask the editor: `:LvimInstaller`
   Startup
-      Measured: ~95 ms to a usable editor
-      Ask the editor: the dashboard, or `require("lvim-pack").stats()`
+      Measured: ~130 ms to a usable editor
+      Ask the editor: `:lua =require("lvim-pack").stats()`
   Languages
       Measured: 92 providers over 150 filetypes
       Ask the editor: `:LvimLang providers`
