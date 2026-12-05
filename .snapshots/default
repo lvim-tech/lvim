@@ -34,7 +34,7 @@
       "pin": true
     },
     "lvim-commander": {
-      "commit": "0d9ed0e02aaf080d0491c5cfbb518e9be79e30b1",
+      "commit": "d7501a5dab017ae5ca9eb8e7b658b90a797b8617",
       "pin": true
     },
     "lvim-comment": {
@@ -98,7 +98,7 @@
       "pin": true
     },
     "lvim-hud": {
-      "commit": "181e742e96c1b17527238dfbccec29fab4308569",
+      "commit": "cb8c2664f862eaae24a23706537634ef2c5f78ca",
       "pin": true
     },
     "lvim-icons": {
@@ -166,7 +166,7 @@
       "pin": true
     },
     "lvim-picker": {
-      "commit": "a76b605275fd89b868aad33f40bb18cfa21c906e",
+      "commit": "f9b6fd95254af38b5ba99ec4eee81f5a5482747f",
       "pin": true
     },
     "lvim-pkg": {
@@ -210,7 +210,7 @@
       "pin": true
     },
     "lvim-space": {
-      "commit": "5742bbdd0c665ee63ace1b682f30c08cc531eea9",
+      "commit": "e27c4696ebf0f7383523cecfd3f240fd7a8e7f9c",
       "pin": true
     },
     "lvim-table": {
@@ -238,7 +238,7 @@
       "pin": true
     },
     "lvim-ui": {
-      "commit": "935a431d18b766bb0a51d2f1369350343cfdd1cc",
+      "commit": "a7e335edc7e832f0416a2ce8d61446ab079cc29f",
       "pin": true
     },
     "lvim-undo": {
