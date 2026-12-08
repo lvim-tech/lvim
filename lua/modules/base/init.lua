@@ -237,6 +237,13 @@ modules["lvim-tech/lvim-comment"] = {
     config = editor_config.lvim_comment.config,
 }
 
+-- lvim-todo: TODO / FIXME / BUG / NOTE comments — gutter sign and colour, ]t / [t, :LvimTodo.
+modules["lvim-tech/lvim-todo"] = {
+    -- VeryLazy: setup() marks the buffers already open.
+    event = "VeryLazy",
+    config = editor_config.lvim_todo.config,
+}
+
 -- lvim-buf-history: per-window buffer history (browser-style back/forward).
 modules["lvim-tech/lvim-buf-history"] = {
     -- VeryLazy: its history autocmds arm right after the UI — the buffers opened before that are

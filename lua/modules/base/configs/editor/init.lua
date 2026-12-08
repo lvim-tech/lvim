@@ -169,6 +169,12 @@ return {
             require("lvim-comment").setup({})
         end,
     },
+    -- lvim-todo: TODO / FIXME / BUG / NOTE comments — signs, jumps and the project list.
+    lvim_todo = {
+        config = function()
+            require("lvim-todo").setup({})
+        end,
+    },
     -- lvim-buf-history: navigate the per-window buffer history (like browser
     -- back/forward) — <C-n>/<C-p>.
     lvim_buf_history = {
