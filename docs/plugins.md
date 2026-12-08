@@ -75,6 +75,7 @@ The verbs — what you do to a buffer.
 | [lvim-jump](https://github.com/lvim-tech/lvim-jump) | Label motions — enhanced `f`/`t`, live-search jump, treesitter targets. | `VeryLazy` |
 | [lvim-move](https://github.com/lvim-tech/lvim-move) | Move lines and selections in any direction. | `VeryLazy` |
 | [lvim-comment](https://github.com/lvim-tech/lvim-comment) | Line and block commenting, commentstring resolved per position. | `VeryLazy` |
+| [lvim-todo](https://github.com/lvim-tech/lvim-todo) | `TODO` / `FIXME` / `BUG` / `NOTE` comments: a gutter sign and colour, jumps, and the project's list in the finder. | `VeryLazy` |
 | [lvim-pairs](https://github.com/lvim-tech/lvim-pairs) | Autopairs, surround and autotag over one shared pair table. | startup |
 | [lvim-cycle](https://github.com/lvim-tech/lvim-cycle) | Smart increment / decrement — numbers, dates, booleans, operators. | `VeryLazy` |
 | [lvim-table](https://github.com/lvim-tech/lvim-table) | Table mode: realign as you type, row and column operations, formulas. | `:LvimTable` |
@@ -178,6 +179,7 @@ there (`optional` in the same file) is not listed.
 | [lvim-term](https://github.com/lvim-tech/lvim-term) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-test](https://github.com/lvim-tech/lvim-test) | [lvim-tasks](https://github.com/lvim-tech/lvim-tasks), [lvim-ts](https://github.com/lvim-tech/lvim-ts), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-tex](https://github.com/lvim-tech/lvim-tex) | [lvim-preview](https://github.com/lvim-tech/lvim-preview), [lvim-snippets](https://github.com/lvim-tech/lvim-snippets), [lvim-ts](https://github.com/lvim-tech/lvim-ts), [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
+| [lvim-todo](https://github.com/lvim-tech/lvim-todo) | [lvim-picker](https://github.com/lvim-tech/lvim-picker), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-ts](https://github.com/lvim-tech/lvim-ts) | [lvim-pkg](https://github.com/lvim-tech/lvim-pkg), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-ui](https://github.com/lvim-tech/lvim-ui) | [lvim-utils](https://github.com/lvim-tech/lvim-utils) |
 | [lvim-undo](https://github.com/lvim-tech/lvim-undo) | [lvim-ui](https://github.com/lvim-tech/lvim-ui), [lvim-utils](https://github.com/lvim-tech/lvim-utils) |

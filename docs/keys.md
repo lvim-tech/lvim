@@ -881,7 +881,7 @@ inspector) has no counterpart in other languages, and its chords predate this la
 
 ## Keys a plugin owns
 
-Three sets stay with their plugin, because they call its API directly rather than a command:
+Four sets stay with their plugin, because they call its API directly rather than a command:
 
 | Keys | Plugin | What they do |
 |---|---|---|
@@ -889,6 +889,7 @@ Three sets stay with their plugin, because they call its API directly rather tha
 | `<C-Up>` `<C-Down>` `<C-Left>` `<C-Right>` | lvim-winnav | resize the current window |
 | `<A-1>` … `<A-0>` | lvim-dap | the debugger's stepping row |
 | `<C-c>1` … `<C-c>9` | lvim-term | jump to terminal *n* (generated from the configured count) |
+| `]t` `[t` | lvim-todo | the next / previous `TODO` comment of the buffer |
 
 Every panel also has its own buffer-local keys — press `?` or `g?` inside it, or read that plugin's
 `:help`.

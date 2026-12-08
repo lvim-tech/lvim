@@ -73,6 +73,7 @@ command with none takes an argument instead (a path, a name) or takes nothing at
 | **:LvimTerm** | Named, toggleable terminals. |
 | **:LvimTest** | The test runner — nearest, file, suite, failed, marked, watch. |
 | **:LvimTex** | The LaTeX pipeline — build, view, TOC, labels, citations, reverse search, errors. |
+| **:LvimTodo** | The project's `TODO` / `FIXME` / `BUG` comments in the finder; jumps between those of the buffer. |
 | **:LvimUndo** | The undo timeline — checkpoints, the project view, purging. |
 | **:LvimVault** | Marks, jumps and macros. |
 | **:LvimWinMove** | Move or swap the current window. |
@@ -133,6 +134,7 @@ Completion knows all of these: type the command, press `Tab`. The dock modes `fl
 - **:LvimTerm** — `toggle` `new` `next` `prev` `select` `kill` `float` `area` `bottom`
 - **:LvimTest** — `attach` `clear` `debug` `failed` `file` `jump` `last` `output` `refresh` `run` `stop` `suite` `summary` `watch`
 - **:LvimTex** — `build` `cite` `cites` `clean` `conceal` `continuous` `count` `doc` `errors` `files` `imaps` `info` `labels` `main` `matchparen` `output` `reload` `reverse` `selection` `stop` `stop_all` `toc` `view`
+- **:LvimTodo** — `search` `next` `prev` `toggle` `refresh` `FIX` `TODO` `HACK` `WARN` `PERF` `NOTE` `TEST`
 - **:LvimUndo** — `toggle` `open` `close` `project` `purge` `purge-all` `log` `log-clear` `checkpoint` `float` `area` `bottom`
 - **:LvimVault** — `marks` `jumps` `macros` `mark` `jump` `macro` `save` `float` `area` `bottom`
 - **:LvimWinNav** — `left` `down` `up` `right` `resize` `swap` `resize-mode` `mux-config`
