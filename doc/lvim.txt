@@ -1,6 +1,6 @@
 *lvim.txt*  LVIM: the Neovim configuration built on lvim-tech
 
-Version 12.2.0
+Version 12.3.0
 
 ==============================================================================
 CONTENTS                                  *lvim-config* *lvim-config-contents*
@@ -23,7 +23,7 @@ plugin ecosystem — `lvim-tech/*`. LSP and language tooling, debugging,
 building and testing, git, database and REST clients, the whole UI: one set,
 one style, one place to configure it.
 
-Current version — 12.2.0
+Current version — 12.3.0
 
 ------------------------------------------------------------------------------
 AT A GLANCE                                 *lvim-config-overview-at-a-glance*
@@ -33,7 +33,7 @@ editor answers the same questions live, and the commands that ask are in the
 last column.
 
   Plugins
-      Measured: 65, all but one first-party
+      Measured: 68, all but one first-party
       Ask the editor: `:LvimInstaller`
   Startup
       Measured: ~130 ms to a usable editor
@@ -55,7 +55,7 @@ last column.
       number
       Ask the editor: `:LvimDap adapters`
   Commands
-      Measured: 61 `:Lvim*` commands
+      Measured: 63 `:Lvim*` commands
       Ask the editor: `:LvimPicker commands`
 
 Nothing on that list is installed up front: a language server, parser,
@@ -478,6 +478,9 @@ name) or takes nothing at all.
   :LvimTex
       The LaTeX pipeline — build, view, TOC, labels, citations, reverse
       search, errors.
+  :LvimTodo
+      The project's `TODO` / `FIXME` / `BUG` comments in the finder; jumps
+      between those of the buffer.
   :LvimUndo
       The undo timeline — checkpoints, the project view, purging.
   :LvimVault
@@ -596,6 +599,8 @@ Completion knows all of these: type the command, press `Tab`. The dock modes
   - :LvimTex — `build` `cite` `cites` `clean` `conceal` `continuous` `count`
     `doc` `errors` `files` `imaps` `info` `labels` `main` `matchparen`
     `output` `reload` `reverse` `selection` `stop` `stop_all` `toc` `view`
+  - :LvimTodo — `search` `next` `prev` `toggle` `refresh` `FIX` `TODO` `HACK`
+    `WARN` `PERF` `NOTE` `TEST`
   - :LvimUndo — `toggle` `open` `close` `project` `purge` `purge-all` `log`
     `log-clear` `checkpoint` `float` `area` `bottom`
   - :LvimVault — `marks` `jumps` `macros` `mark` `jump` `macro` `save` `float`
@@ -1852,7 +1857,7 @@ zir ~                                                   *lvim-config-keys-zir*
 ------------------------------------------------------------------------------
 KEYS A PLUGIN OWNS                       *lvim-config-keys-keys-a-plugin-owns*
 
-Three sets stay with their plugin, because they call its API directly rather
+Four sets stay with their plugin, because they call its API directly rather
 than a command:
 
   `<C-h>` `<C-j>` `<C-k>` `<C-l>`
@@ -1868,6 +1873,9 @@ than a command:
   `<C-c>1` … `<C-c>9`
       Plugin: lvim-term
       What they do: jump to terminal n (generated from the configured count)
+  `]t` `[t`
+      Plugin: lvim-todo
+      What they do: the next / previous `TODO` comment of the buffer
 
 Every panel also has its own buffer-local keys — press `?` or `g?` inside it,
 or read that plugin's `:help`.
@@ -2078,6 +2086,10 @@ The verbs — what you do to a buffer.
   lvim-comment
       What it is: Line and block commenting, commentstring resolved per
       position.
+      Loads: `VeryLazy`
+  lvim-todo
+      What it is: `TODO` / `FIXME` / `BUG` / `NOTE` comments: a gutter sign
+      and colour, jumps, and the project's list in the finder.
       Loads: `VeryLazy`
   lvim-pairs
       What it is: Autopairs, surround and autotag over one shared pair table.
@@ -2314,6 +2326,8 @@ it is there (`optional` in the same file) is not listed.
       lvim-tasks, lvim-ts, lvim-ui, lvim-utils
   lvim-tex
       lvim-preview, lvim-snippets, lvim-ts, lvim-ui, lvim-utils
+  lvim-todo
+      lvim-picker, lvim-utils
   lvim-ts
       lvim-pkg, lvim-utils
   lvim-ui

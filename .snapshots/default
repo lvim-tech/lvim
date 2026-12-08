@@ -66,7 +66,7 @@
       "pin": true
     },
     "lvim-dashboard": {
-      "commit": "978d6903c60b7c171ec9ac1d288f147f06abc5ef",
+      "commit": "d070384fa77c48a4485688ae3f66b475bd405465",
       "pin": true
     },
     "lvim-db": {
@@ -98,7 +98,7 @@
       "pin": true
     },
     "lvim-hud": {
-      "commit": "cb8c2664f862eaae24a23706537634ef2c5f78ca",
+      "commit": "15c8544751a113775b89818ae39ad0f23bc884f3",
       "pin": true
     },
     "lvim-icons": {
@@ -114,7 +114,7 @@
       "pin": true
     },
     "lvim-installer": {
-      "commit": "1866889f8656610b8ef51b389168368fdd8af65e",
+      "commit": "6f05a4bc6d2684894920eee87158b1a2595be4d5",
       "pin": true
     },
     "lvim-jump": {
@@ -154,7 +154,7 @@
       "pin": true
     },
     "lvim-nvim": {
-      "commit": "6486fa6ba9555f2999ad7e79ff56b016546c4549",
+      "commit": "d060f383155098f2ecca025b725c7e0260960251",
       "pin": true
     },
     "lvim-pack": {
@@ -233,12 +233,16 @@
       "commit": "c42aa35ba822978ee50059edfbe804370f631851",
       "pin": true
     },
+    "lvim-todo": {
+      "commit": "60bd91e4634200fd3a486f1f6904dead5e83528b",
+      "pin": true
+    },
     "lvim-ts": {
       "commit": "17d0549eafb794a1868ffb3f27534870d2df4e21",
       "pin": true
     },
     "lvim-ui": {
-      "commit": "a7e335edc7e832f0416a2ce8d61446ab079cc29f",
+      "commit": "e99e18b37e71ddfb0423754e2344c2f1656938ef",
       "pin": true
     },
     "lvim-undo": {
