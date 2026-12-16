@@ -6,7 +6,7 @@
       "pin": true
     },
     "lvim-breadcrumbs": {
-      "commit": "b2b113d4bea5c4198af3e100e5d37ff749981ed3",
+      "commit": "37df180232df3c291333ecb14e035380c82371f1",
       "pin": true
     },
     "lvim-buf-history": {
@@ -18,7 +18,7 @@
       "pin": true
     },
     "lvim-calendar": {
-      "commit": "99bee74a51a2ef4a017b1fe03be2a8d62308590c",
+      "commit": "b9fc9ce3151edbcbb1b82c3455e40ac18cb313eb",
       "pin": true
     },
     "lvim-cmp": {
@@ -30,11 +30,11 @@
       "pin": true
     },
     "lvim-colorscheme": {
-      "commit": "13c546dd7eca42b35d06f0f80c0274100be6703d",
+      "commit": "c5e3a1427a77b6828e350b29d71ba0affa6bbb52",
       "pin": true
     },
     "lvim-commander": {
-      "commit": "d7501a5dab017ae5ca9eb8e7b658b90a797b8617",
+      "commit": "141239e209d6f9f65fa5d309c2cae6d3693cb41d",
       "pin": true
     },
     "lvim-comment": {
@@ -66,11 +66,11 @@
       "pin": true
     },
     "lvim-dashboard": {
-      "commit": "d070384fa77c48a4485688ae3f66b475bd405465",
+      "commit": "4344afc05a9ef36c99a74ee5b9766ccd62a1d0c6",
       "pin": true
     },
     "lvim-db": {
-      "commit": "601946edd9697ef9f78d01608355dd0a775deccc",
+      "commit": "f47e9637d0035d69ea5211106874ed5a6c7070d0",
       "pin": true
     },
     "lvim-dependencies": {
@@ -174,7 +174,7 @@
       "pin": true
     },
     "lvim-preview": {
-      "commit": "a3ae0feefcd87e93225c07f4a7272ef64ba982a8",
+      "commit": "d5f46376e6b1d155b1449174f33e75def4636555",
       "pin": true
     },
     "lvim-qf-loc": {
@@ -242,7 +242,7 @@
       "pin": true
     },
     "lvim-ui": {
-      "commit": "e99e18b37e71ddfb0423754e2344c2f1656938ef",
+      "commit": "781a23167bb7039b08c4b7d4346ebc2cc0baa388",
       "pin": true
     },
     "lvim-undo": {
