@@ -84,7 +84,7 @@ Verified against what the set actually spawns — `:checkhealth lvim-pkg` report
 
 | Tool | Why |
 |---|---|
-| [neovim >= 0.12](https://github.com/neovim/neovim) | the runtime; `vim.pack` (the loader) arrives in 0.12 |
+| [neovim >= 0.13](https://github.com/neovim/neovim) | the runtime; the lvim-* plugins require 0.13 |
 | [git](https://github.com/git/git) | every plugin operation, and github-sourced tools |
 | [curl](https://github.com/curl/curl) | every catalogue, archive and binary download |
 | [Nerd Font](https://github.com/ryanoasis/nerd-fonts) | the icons the whole UI is drawn with |
