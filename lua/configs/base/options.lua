@@ -19,16 +19,10 @@ M.global = function()
     -- with no LSP at all. Every .tex here is LaTeX; say so once, before filetype detection runs.
     vim.g.tex_flavor = "latex"
 
-    -- netrw: hide the banner, single-level listing, 20-column side window.
-    vim.g.netrw_banner = 0
-    vim.g.netrw_hide = 1
-    vim.g.netrw_browse_split = 0
-    vim.g.netrw_altv = 1
-    vim.g.netrw_liststyle = 1
-    vim.g.netrw_winsize = 20
-    vim.g.netrw_keepdir = 1
-    vim.g.netrw_list_hide = [[\(^\|\s\s\)\zs\.\S\+]]
-    vim.g.netrw_localcopydircmd = "cp -r"
+    -- Neither netrw nor the built-in directory listing: a directory opens in lvim-commander (`hijack_dirs`).
+    vim.g.loaded_netrw = 1
+    vim.g.loaded_netrwPlugin = 1
+    vim.g.loaded_nvim_dir_plugin = true
 
     -- vim.opt -------------------------------------------------------------
     -- Allow per-project .nvim.lua / .exrc files; enforce secure mode for them.

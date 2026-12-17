@@ -118,12 +118,13 @@ modules["lvim-tech/lvim-files"] = {
     config = ui_config.lvim_files.config,
 }
 
--- lvim-commander: the two-panel file commander, the counterpart of the terminal lvc. Lazy on its commands.
+-- lvim-commander: the two-panel file commander, the counterpart of the terminal lvc. Eager: it takes over the
+-- directories Neovim is asked to open (`hijack_dirs`).
 -- It needs nothing installed by hand: its helper programs (the core host, the plugin host and its plugins)
 -- are built on the first `:LvimCommander` (or by `:LvimCommanderInstall`), and need only git and cargo.
 -- See docs/plugins.md, "Helper programs".
 modules["lvim-tech/lvim-commander"] = {
-    cmd = { "LvimCommander", "LvimCommanderInstall", "LvimCommanderWhy" },
+    config = ui_config.lvim_commander.config,
 }
 
 -- lvim-shell: full-screen terminal integrations for TUI apps (Neomutt + the ~55 preset addons of

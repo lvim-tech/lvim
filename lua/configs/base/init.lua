@@ -46,15 +46,6 @@ end
 -- languages, stripped UI for side-panel filetypes, Helm detection, and
 -- Helm comment-string override.
 configs["base_events"] = function()
-    -- netrw: hide the statuscolumn (folded here from the retired keymaps_ft.lua).
-    vim.api.nvim_create_autocmd("FileType", {
-        pattern = { "netrw" },
-        callback = function()
-            vim.opt_local.statuscolumn = ""
-        end,
-        group = group,
-    })
-
     -- Languages that conventionally use 2-space indentation.
     vim.api.nvim_create_autocmd("FileType", {
         pattern = { "c", "cpp", "dart", "haskell", "objc", "objcpp", "ruby", "markdown", "org" },

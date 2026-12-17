@@ -71,6 +71,12 @@ return {
             -- (keys/base/global.lua) with every other launcher.
         end,
     },
+    -- lvim-commander: the two-panel file commander. `nvim dir` / `:edit dir` open it in the area layout.
+    lvim_commander = {
+        config = function()
+            require("lvim-commander").setup({ hijack_dirs = "area" })
+        end,
+    },
     -- lvim-shell: integrations for TUI apps launched inside a full-screen terminal
     -- buffer (Neomutt and the ~55 presets).
     lvim_shell = {
