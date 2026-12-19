@@ -61,6 +61,8 @@ modules["lvim-tech/lvim-ui"] = {
 }
 modules["lvim-tech/lvim-picker"] = {
     opts = dependencies_config.lvim_picker.opts,
+    -- Its helper programs (the plugin host and its preview / open / modes plugins) are rebuilt after every update.
+    build = "sh scripts/install.sh",
 }
 modules["lvim-tech/lvim-hud"] = {
     config = dependencies_config.lvim_hud.config,
@@ -125,6 +127,8 @@ modules["lvim-tech/lvim-files"] = {
 -- See docs/plugins.md, "Helper programs".
 modules["lvim-tech/lvim-commander"] = {
     config = ui_config.lvim_commander.config,
+    -- Its helper programs (the core host, the plugin host and its plugins) are rebuilt after every update.
+    build = "sh scripts/install.sh",
 }
 
 -- lvim-shell: full-screen terminal integrations for TUI apps (Neomutt + the ~55 preset addons of
