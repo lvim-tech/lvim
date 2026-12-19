@@ -48,6 +48,7 @@ Everything drawn on screen that is not the text you are editing.
 | [lvim-picker](https://github.com/lvim-tech/lvim-picker) | The finders — files, grep, buffers, git, LSP locations — over fzf or its own list. | startup |
 | [lvim-files](https://github.com/lvim-tech/lvim-files) | The file manager: a tree side panel and an editable directory buffer over one filesystem model. | startup |
 | [lvim-commander](https://github.com/lvim-tech/lvim-commander) | The two-panel file commander, the counterpart of the terminal `lvc`: marks, trash, archives, remotes, devices, git state, previews. *(builds its helper programs on first use)* | `:LvimCommander` |
+| [lvim-player](https://github.com/lvim-tech/lvim-player) | Sound and video over a window: the commander's quick view (`vp`) and the picker's preview (`<C-]>`). *(its program is built with the commander's helpers)* | when asked |
 | [lvim-term](https://github.com/lvim-tech/lvim-term) | Named, toggleable terminals with a tab bar. | `:LvimTerm` |
 | [lvim-shell](https://github.com/lvim-tech/lvim-shell) | TUI programs in a themed float, with presets for the common ones. | `:LvimShell` |
 | [lvim-image](https://github.com/lvim-tech/lvim-image) | Images inside the editor, across the terminal graphics protocols. | startup |
@@ -204,6 +205,7 @@ installed first except `git` and `cargo`. Without them the rest of the configura
 | `lvim-fuzzy-plugin-devices` | [lvim-fuzzy-plugin-devices](https://github.com/lvim-tech/lvim-fuzzy-plugin-devices) | The devices menu: mount, unmount, open. |
 | `lvim-fuzzy-plugin-preview` | [lvim-fuzzy-plugin-preview](https://github.com/lvim-tech/lvim-fuzzy-plugin-preview) | Previews for files the commander cannot show as text. |
 | `lvim-fuzzy-plugin-open` | [lvim-fuzzy-plugin-open](https://github.com/lvim-tech/lvim-fuzzy-plugin-open) | "Open with": the program for a file type. |
+| `lvim-player` | [lvim-player](https://github.com/lvim-tech/lvim-player) | Sound and video in the preview of the commander and the picker (the same player as `lvc` and `lfz`). |
 
 **How they are resolved.**
 
@@ -211,7 +213,7 @@ installed first except `git` and `cargo`. Without them the rest of the configura
   clone builds without any sibling folder. A developer with all repositories side by side adds a
   `[patch]` in a `.cargo/config.toml` above them and builds against the local checkouts instead.
 - One bootstrap script, `lvim-fuzzy-plugin/scripts/bootstrap.sh`, fetches, builds and installs a chosen set of
-  parts (`commander-host host git remote devices preview open`; `cli` adds `lvim-fuzzy-cli`, which takes minutes).
+  parts (`commander-host host git remote devices preview open player`; `cli` adds `lvim-fuzzy-cli`, which takes minutes).
   It uses a sibling checkout when there is one, otherwise clones into `~/.local/share/lvim-tech/src`.
   Programs go to `${XDG_BIN_HOME:-~/.local/bin}`; each plugin's `plugin.toml` to `~/.config/lvim-plugins/<name>/`.
 - From Neovim: the first `:LvimCommander` builds what is missing, `:LvimCommanderInstall` does it on demand, and a

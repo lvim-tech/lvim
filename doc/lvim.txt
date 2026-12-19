@@ -2010,6 +2010,11 @@ Everything drawn on screen that is not the text you are editing.
       terminal `lvc`: marks, trash, archives, remotes, devices, git state,
       previews. (builds its helper programs on first use)
       Loads: `:LvimCommander`
+  lvim-player
+      What it is: Sound and video over a window: the commander's quick view
+      (`vp`) and the picker's preview (`<C-]>`). (its program is built with
+      the commander's helpers)
+      Loads: when asked
   lvim-term
       What it is: Named, toggleable terminals with a tab bar.
       Loads: `:LvimTerm`
@@ -2379,6 +2384,10 @@ are built from source, once, and nothing has to be installed first except
   `lvim-fuzzy-plugin-open`
       From: lvim-fuzzy-plugin-open
       What it does: "Open with": the program for a file type.
+  `lvim-player`
+      From: lvim-player
+      What it does: Sound and video in the preview of the commander and the
+      picker (the same player as `lvc` and `lfz`).
 
 How they are resolved.
 
@@ -2389,9 +2398,9 @@ How they are resolved.
     instead.
   - One bootstrap script, `lvim-fuzzy-plugin/scripts/bootstrap.sh`, fetches,
     builds and installs a chosen set of parts (`commander-host host git remote
-    devices preview open`; `cli` adds `lvim-fuzzy-cli`, which takes minutes).
-    It uses a sibling checkout when there is one, otherwise clones into
-    `~/.local/share/lvim-tech/src`. Programs go to
+    devices preview open player`; `cli` adds `lvim-fuzzy-cli`, which takes
+    minutes). It uses a sibling checkout when there is one, otherwise clones
+    into `~/.local/share/lvim-tech/src`. Programs go to
     `${XDG_BIN_HOME:-~/.local/bin}`; each plugin's `plugin.toml` to
     `~/.config/lvim-plugins/<name>/`.
   - From Neovim: the first `:LvimCommander` builds what is missing,

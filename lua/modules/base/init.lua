@@ -131,6 +131,10 @@ modules["lvim-tech/lvim-commander"] = {
     build = "sh scripts/install.sh",
 }
 
+-- lvim-player: sound and video over a window — the commander's quick view (`vp`) and the picker's preview (<C-]>).
+-- No config (the defaults work). Its program `lvim-player` is built with lvim-commander's helpers (its build above).
+modules["lvim-tech/lvim-player"] = {}
+
 -- lvim-shell: full-screen terminal integrations for TUI apps (Neomutt + the ~55 preset addons of
 -- :LvimShell).
 -- Every command its config registers has to be listed here: a lazy plugin's config has not run yet,
