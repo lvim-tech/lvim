@@ -34,7 +34,7 @@
       "pin": true
     },
     "lvim-commander": {
-      "commit": "f6d9aa49e62d17ebd748227b312c2044e47060a4",
+      "commit": "20ede5ff7ce375de9866bf2abf296d4e2a6eb415",
       "pin": true
     },
     "lvim-comment": {
@@ -74,7 +74,7 @@
       "pin": true
     },
     "lvim-dependencies": {
-      "commit": "2c538a49febe9404c5e06ae105a33ab1744d18c5",
+      "commit": "0d9683096d2013373a10490761284bac408a488b",
       "pin": true
     },
     "lvim-files": {
@@ -114,7 +114,7 @@
       "pin": true
     },
     "lvim-installer": {
-      "commit": "e71da2e744a38652723fbcb9bc41f6b3b9433f81",
+      "commit": "9a6e8af957248368a7b77e407ad12266f0fb6126",
       "pin": true
     },
     "lvim-jump": {
@@ -158,7 +158,7 @@
       "pin": true
     },
     "lvim-pack": {
-      "commit": "7ee4fb3eeda7c155b9b6f3689d45637053cd89d8",
+      "commit": "0257870d1db44d7e8c7f0ddc10bdea9c457bd708",
       "pin": true
     },
     "lvim-pairs": {
@@ -166,11 +166,11 @@
       "pin": true
     },
     "lvim-picker": {
-      "commit": "fb083537b343f1f8e5f8560d2bb662205c026228",
+      "commit": "0c610e4d04e1e98b55bd237ee911d29095a647b1",
       "pin": true
     },
     "lvim-pkg": {
-      "commit": "95832530723ff700061611a5899a724a0839ccdb",
+      "commit": "7ade4708871c4bdd80313c61d5f6348263272625",
       "pin": true
     },
     "lvim-preview": {
